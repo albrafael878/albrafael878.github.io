@@ -106,6 +106,8 @@
   blockquote{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:12px;padding:18px 20px;margin:18px 0;color:var(--mut)}
   blockquote b{color:var(--txt)}
   button.btn{cursor:pointer;font:inherit;font-weight:600}
+  .aba.on{background:var(--acc);color:#0b0f17;border-color:var(--acc)}
+  .ex.oculto{display:none}
   .back{display:inline-block;margin-top:8px}
 </style>
 </head>
@@ -113,12 +115,12 @@
 <body>
 <nav><div class="wrap">
   <b>Rafael Albuquerque</b>
-  <ul><li><a href="index.html#projetos">Projetos</a></li><li><a href="exemplos.html">Exemplos</a></li><li><a href="index.html#contato">Contato</a></li></ul>
+  <ul><li><a href="index.html#projetos">Projetos</a></li><li><a href="exemplos.html">Exemplos</a></li><li><a href="jogos.html">Jogos</a></li><li><a href="index.html#contato">Contato</a></li></ul>
 </div></nav>
 <header style="padding:64px 0 32px"><div class="wrap">
   <h1>Jogos e demos</h1>
   <p class="lead">Projetos que rodam aqui mesmo, no navegador. Escolha um:</p>
-  <div class="btns"><a class="btn" href="#snake">Snake com IA</a><a class="btn" href="#corrida">Carro autônomo</a><a class="btn" href="#controle-magico">Controle Mágico</a><a class="btn" href="#contador">Contador de pessoas</a><a class="btn" href="#bateria">Bateria no Ar</a></div>
+  <div class="btns"><a class="btn aba" data-aba="snake" href="#snake">Snake com IA</a><a class="btn aba" data-aba="corrida" href="#corrida">Carro autônomo</a><a class="btn aba" data-aba="controle-magico" href="#controle-magico">Controle Mágico</a><a class="btn aba" data-aba="contador" href="#contador">Contador de pessoas</a><a class="btn aba" data-aba="bateria" href="#bateria">Bateria no Ar</a></div>
 </div></header>
 
 <section class="ex" id="snake"><div class="wrap">
@@ -264,7 +266,7 @@ cx.drawImage(f,0,0);
   <p class="sub">Jogos do ESP32 · <a href="exemplos.html#controle-magico">como funciona</a></p>
   
   <p style="color:var(--mut);margin:6px 0 14px">Os mesmos jogos que rodam na placa. Sem o controle, use o teclado: <b>setas</b> para mover, <b>espaço</b> para pular/tocar, <b>M</b> para voltar ao menu. No celular, toque na tela.</p>
-  <iframe src="controle-magico.html" title="Controle Mágico" style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000;display:block" allow="autoplay"></iframe>
+  <iframe data-src="controle-magico.html" title="Controle Mágico" style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000;display:block" allow="autoplay"></iframe>
   <p class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem">Clique dentro do jogo antes de usar o teclado.</p>
 </div></section>
 
@@ -272,7 +274,7 @@ cx.drawImage(f,0,0);
   <h2>Contador de pessoas e veículos</h2>
   <p class="sub">Visão computacional · <a href="exemplos.html#contador">como funciona</a></p>
   <p style="color:var(--mut);margin-bottom:14px">Use a câmera ou escolha um vídeo, depois arraste o mouse sobre a imagem para desenhar a linha de contagem.</p>
-  <iframe src="contador.html" title="Contador de pessoas" allow="camera" style="width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#0b0f17;display:block"></iframe>
+  <iframe data-src="contador.html" title="Contador de pessoas" allow="camera" style="width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#0b0f17;display:block"></iframe>
   <p class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem"><a href="contador.html" target="_blank">Abrir em tela cheia</a></p>
 </div></section>
 
@@ -280,7 +282,7 @@ cx.drawImage(f,0,0);
   <h2>Bateria no Ar</h2>
   <p class="sub">Visão computacional · <a href="exemplos.html#visao">como funciona</a></p>
  <p style="color:var(--mut);margin-bottom:14px">Permita o uso da câmera e toque os tambores mexendo as mãos no ar. A imagem não sai do seu computador.</p>
-  <iframe src="bateria-camera.html" title="Bateria no Ar" allow="camera; autoplay" style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000;display:block"></iframe>
+  <iframe data-src="bateria-camera.html" title="Bateria no Ar" allow="camera; autoplay" style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000;display:block"></iframe>
   <p class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem">Não abriu a câmera? <a href="bateria-camera.html" target="_blank">Abra em tela cheia</a>.</p>
 </div></section>
 
@@ -293,5 +295,18 @@ cx.drawImage(f,0,0);
   </div>
   <p style="margin-top:24px"><small>© 2026 Rafael Albuquerque</small></p>
 </div></footer>
+<script>
+(()=>{
+  const ids=['snake','corrida','controle-magico','contador','bateria'];
+  function mostrar(){
+    const id=ids.includes(location.hash.slice(1))?location.hash.slice(1):'snake';
+    ids.forEach(i=>{const sec=document.getElementById(i),on=i===id;sec.classList.toggle('oculto',!on);
+      sec.querySelectorAll('iframe').forEach(f=>{if(on&&!f.src)f.src=f.dataset.src;if(!on&&f.src)f.removeAttribute('src')});});
+    document.querySelectorAll('.aba').forEach(a=>a.classList.toggle('on',a.dataset.aba===id));
+    if(location.hash)document.querySelector('header').scrollIntoView();
+  }
+  addEventListener('hashchange',mostrar);mostrar();
+})();
+</script>
 </body>
 </html>
