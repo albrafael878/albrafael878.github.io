@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coração do Futuro — Controle de Escore de Cálcio (MVP)</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--tx:#1d2733;--mut:#677487;--bd:#dfe4ea;--pri:#c0392b;--pri2:#962d22;
+--low:#2e8b57;--mid:#d4a017;--high:#c0392b;--vhigh:#7b1e1e}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--pri);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0}header small{opacity:.85}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}nav button{background:transparent;color:#fff;border:1px solid transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit}
+nav button.on,nav button:hover{background:rgba(255,255,255,.18)}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.kpi .v{font-size:28px;font-weight:700}.kpi .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase}tr.click{cursor:pointer}tr.click:hover{background:#fafbfc}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit}
+.btn:hover{background:var(--pri2)}.btn.sec{background:#e8ecf1;color:var(--tx)}.btn.sec:hover{background:#d7dde5}.btn.sm{padding:4px 9px;font-size:12px}
+form .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:13px}
+input,select,textarea{font:inherit;padding:7px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx)}
+fieldset{border:1px solid var(--bd);border-radius:8px;margin:0 0 12px;padding:10px 12px}legend{font-weight:600;font-size:13px;padding:0 4px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.b-low{background:var(--low)}.b-mid{background:var(--mid)}.b-high{background:var(--high)}.b-vhigh{background:var(--vhigh)}.b-na{background:#9aa5b1}
+.alert{border-left:4px solid var(--high);background:#fdf1f0;padding:8px 10px;border-radius:4px;margin:6px 0}
+.alert.warn{border-color:var(--mid);background:#fdf8e7}.alert.info{border-color:#2d6cdf;background:#eef4fd}
+.muted{color:var(--mut)}.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 10px;z-index:9}
+.modal .card{max-width:900px;width:100%}
+.res{background:#f8fafc;border:1px dashed var(--bd);border-radius:8px;padding:10px;margin-top:8px}
+svg text{font-size:11px;fill:var(--mut)}
+@media print{header,nav,.noprint{display:none!important}.card{border:0}body{background:#fff}}
+</style>
+</head>
+<body>
+<a href="index.html" target="_top" style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#0b0f17;color:#5eead4;border:1px solid #5eead4;border-radius:10px;padding:8px 14px;font:600 14px system-ui;text-decoration:none">← Voltar ao portfólio</a>
+<header>
+  <div><h1>❤ Coração do Futuro</h1><small>Controle de Escore de Cálcio e Risco Cardiovascular — Secretaria Municipal de Saúde — demonstração com dados fictícios</small></div>
+  <nav id="nav">
+    <button data-v="dash" class="on">Painel</button>
+    <button data-v="pac">Pacientes</button>
+    <button data-v="alertas">Alertas</button>
+    <button data-v="rel">Relatórios</button>
+    <button data-v="cfg">Dados / LGPD</button>
+  </nav>
+</header>
+<main id="app"></main>
+<div id="modal"></div>
+
+<script>
+/* ===================== Armazenamento ===================== */
+const KEY='cdf_db_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"pacientes":[],"consultas":[],"log":[]}');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const log=(acao)=>{db.log.unshift({ts:new Date().toISOString(),acao});db.log=db.log.slice(0,500);save();};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtD=d=>d?new Date(d+'T12:00').toLocaleDateString('pt-BR'):'—';
+const idade=(nasc,ref)=>{const a=new Date(nasc),b=ref?new Date(ref):new Date();let i=b.getFullYear()-a.getFullYear();if(b<new Date(b.getFullYear(),a.getMonth(),a.getDate()))i--;return i;};
+const mesesDesde=d=>(Date.now()-new Date(d))/2.63e9;
+
+/* ===================== Motor clínico ===================== */
+/* Framingham — risco CV geral em 10 anos (D'Agostino et al., Circulation 2008), base do Escore de Risco Global (SBC) */
+const FRS={M:{age:3.06117,tc:1.12370,hdl:-0.93263,sbpU:1.93303,sbpT:1.99881,smk:0.65451,dm:0.57367,s0:0.88936,mean:23.9802},
+           F:{age:2.32888,tc:1.20904,hdl:-0.70833,sbpU:2.76157,sbpT:2.82263,smk:0.52873,dm:0.69154,s0:0.95012,mean:26.1931}};
+function framingham(sexo,idade,ct,hdl,pas,tratada,fumante,diabetes){
+  if(!(sexo&&idade&&ct&&hdl&&pas))return null;
+  const c=FRS[sexo];
+  const s=c.age*Math.log(idade)+c.tc*Math.log(ct)+c.hdl*Math.log(hdl)+(tratada?c.sbpT:c.sbpU)*Math.log(pas)+(fumante?c.smk:0)+(diabetes?c.dm:0);
+  return Math.min(99,Math.max(0,(1-Math.pow(c.s0,Math.exp(s-c.mean)))*100));
+}
+/* Categorias SBC (Escore de Risco Global): baixo <5%; intermediário 5–20% (H) / 5–10% (M); alto >20% (H) / >10% (M) */
+function catRisco(sexo,r){if(r==null)return null;const lim=sexo==='M'?20:10;return r<5?'baixo':r<=lim?'intermediario':'alto';}
+function catCAC(c){if(c==null||c==='')return null;c=+c;return c===0?'CAC 0':c<100?'CAC 1–99':c<400?'CAC 100–399':'CAC ≥400';}
+/* Reclassificação pelo CAC (Diretriz SBC de Prevenção 2019 / AHA 2018) */
+function avaliar(p,c){
+  const id=idade(p.nasc,c.data);
+  const pasRef=c.mrpa_pas?+c.mrpa_pas:(c.pas?+c.pas:null);          // hipótese do projeto: MRPA no lugar da PA de consultório
+  const rCons=framingham(p.sexo,id,+c.ct,+c.hdl,+c.pas,c.antiHAS,c.fumante,c.diabetes);
+  const rMrpa=c.mrpa_pas?framingham(p.sexo,id,+c.ct,+c.hdl,pasRef,c.antiHAS,c.fumante,c.diabetes):null;
+  const r=rMrpa??rCons;
+  let cat=catRisco(p.sexo,r), motivo=[];
+  if(c.dac||c.avc){cat='muito alto';motivo.push('Doença aterosclerótica estabelecida');}
+  else if(c.ldl>=190){cat='alto';motivo.push('LDL-c ≥ 190 mg/dL');}
+  const cac=c.cac===''||c.cac==null?null:+c.cac;
+  let catFinal=cat;
+  if(cac!=null&&cat&&cat!=='muito alto'){
+    if(cac>=300){catFinal='alto';motivo.push('CAC ≥ 300 reclassifica para alto risco');}
+    else if(cac>=100&&cat!=='alto'){catFinal='alto';motivo.push('CAC ≥ 100 reclassifica para alto risco');}
+    else if(cac===0&&cat==='intermediario'&&!c.fumante&&!c.diabetes){catFinal='baixo';motivo.push('CAC = 0 reclassifica para baixo risco');}
+  }
+  let mrpaHAS=null;if(c.mrpa_pas)mrpaHAS=(+c.mrpa_pas>=130||+c.mrpa_pad>=80);
+  let fenotipo=null;
+  if(c.pas&&c.mrpa_pas){const cons=(+c.pas>=140||+c.pad>=90);
+    fenotipo=cons&&!mrpaHAS?'HAS do avental branco':!cons&&mrpaHAS?'HAS mascarada':cons&&mrpaHAS?'HAS sustentada':'Normotensão';}
+  const meta=catFinal==='muito alto'?50:catFinal==='alto'?70:catFinal==='intermediario'?100:130;
+  return {idade:id,rCons,rMrpa,risco:r,cat,catFinal,motivo,cac,catCac:catCAC(cac),mrpaHAS,fenotipo,metaLDL:meta};
+}
+const badge=cat=>{const m={baixo:'b-low',intermediario:'b-mid',alto:'b-high','muito alto':'b-vhigh'};
+  const t={baixo:'Baixo',intermediario:'Intermediário',alto:'Alto','muito alto':'Muito alto'};
+  return `<span class="badge ${m[cat]||'b-na'}">${t[cat]||'Sem dados'}</span>`;};
+const ultimaConsulta=pid=>db.consultas.filter(c=>c.pid===pid).sort((a,b)=>b.data.localeCompare(a.data))[0];
+const consultasDe=pid=>db.consultas.filter(c=>c.pid===pid).sort((a,b)=>a.data.localeCompare(b.data));
+const ultimoCAC=pid=>consultasDe(pid).filter(c=>c.cac!==''&&c.cac!=null).pop();
+
+/* ===================== Alertas ===================== */
+function alertasPaciente(p){
+  const out=[],c=ultimaConsulta(p);
+  if(!c){out.push({n:'alta',t:'Paciente sem nenhuma consulta registrada'});return out;}
+  const a=avaliar(p,c);const intervalo=a.catFinal==='alto'||a.catFinal==='muito alto'?6:12;
+  if(mesesDesde(c.data)>intervalo)out.push({n:'alta',t:`Retorno atrasado: última consulta há ${Math.floor(mesesDesde(c.data))} meses (intervalo recomendado: ${intervalo})`});
+  if(a.cat==='intermediario'&&!ultimoCAC(p.id))out.push({n:'media',t:'Risco intermediário sem escore de cálcio — solicitar tomografia (ECC)'});
+  const cacU=ultimoCAC(p.id);
+  if(cacU&&+cacU.cac===0&&mesesDesde(cacU.data)>60)out.push({n:'info',t:'CAC = 0 há mais de 5 anos — avaliar repetição do exame'});
+  if(cacU&&+cacU.cac>0&&mesesDesde(cacU.data)>36&&+cacU.cac<400)out.push({n:'info',t:'CAC > 0 há mais de 3 anos — avaliar repetição do exame'});
+  if(!c.mrpa_pas)out.push({n:'media',t:'Sem MRPA registrada — realizar monitorização residencial da PA'});
+  if(a.mrpaHAS&&!c.antiHAS)out.push({n:'alta',t:`MRPA alterada (${c.mrpa_pas}/${c.mrpa_pad} mmHg) sem tratamento anti-hipertensivo`});
+  if(a.fenotipo==='HAS mascarada')out.push({n:'alta',t:'Hipertensão mascarada identificada pela MRPA'});
+  if((a.catFinal==='alto'||a.catFinal==='muito alto')&&!c.estatina)out.push({n:'alta',t:'Alto risco sem estatina — avaliar início de terapia'});
+  if(c.ldl&&+c.ldl>a.metaLDL)out.push({n:'media',t:`LDL-c ${c.ldl} mg/dL acima da meta (< ${a.metaLDL}) para o risco ${a.catFinal}`});
+  if(c.cac>=400)out.push({n:'alta',t:'CAC ≥ 400 — considerar avaliação cardiológica especializada'});
+  return out;
+}
+const todosAlertas=()=>db.pacientes.filter(p=>p.ativo!==false).flatMap(p=>alertasPaciente(p).map(a=>({...a,p})));
+
+/* ===================== Gráficos SVG ===================== */
+function barras(dados,cores){const W=420,H=200,max=Math.max(1,...dados.map(d=>d.v)),bw=(W-40)/dados.length;
+  return `<svg viewBox="0 0 ${W} ${H+30}" width="100%">${dados.map((d,i)=>{const h=d.v/max*(H-20);
+  return `<rect x="${30+i*bw+6}" y="${H-h}" width="${bw-12}" height="${h}" rx="3" fill="${cores[i%cores.length]}"/>
+  <text x="${30+i*bw+bw/2}" y="${H-h-4}" text-anchor="middle" style="fill:var(--tx);font-weight:600">${d.v}</text>
+  <text x="${30+i*bw+bw/2}" y="${H+15}" text-anchor="middle">${esc(d.l)}</text>`}).join('')}
+  <line x1="30" x2="${W}" y1="${H}" y2="${H}" stroke="#ccc"/></svg>`;}
+function linha(pts,rot){if(pts.length<1)return '<p class="muted">Sem dados.</p>';const W=420,H=160,max=Math.max(1,...pts.map(p=>p.v))*1.15;
+  const x=i=>40+(pts.length===1?(W-60)/2:i*(W-60)/(pts.length-1)),y=v=>H-v/max*(H-15);
+  return `<svg viewBox="0 0 ${W} ${H+25}" width="100%"><line x1="40" x2="${W-10}" y1="${H}" y2="${H}" stroke="#ccc"/>
+  <polyline fill="none" stroke="var(--pri)" stroke-width="2" points="${pts.map((p,i)=>x(i)+','+y(p.v)).join(' ')}"/>
+  ${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--pri)"/><text x="${x(i)}" y="${y(p.v)-8}" text-anchor="middle" style="fill:var(--tx)">${p.v}${rot||''}</text>
+  <text x="${x(i)}" y="${H+15}" text-anchor="middle">${fmtD(p.d)}</text>`).join('')}</svg>`;}
+const CORES_RISCO=['#2e8b57','#d4a017','#c0392b','#7b1e1e','#9aa5b1'];
+
+/* ===================== Views ===================== */
+let view='dash';
+document.getElementById('nav').onclick=e=>{if(e.target.dataset.v){view=e.target.dataset.v;render();}};
+function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  $('#app').innerHTML=({dash:vDash,pac:vPac,alertas:vAlertas,rel:vRel,cfg:vCfg}[view]||vDash)();}
+
+function estat(){
+  const ativos=db.pacientes.filter(p=>p.ativo!==false);
+  const av=ativos.map(p=>{const c=ultimaConsulta(p);return {p,c,a:c?avaliar(p,c):null};});
+  const cnt=k=>av.filter(x=>x.a&&x.a.catFinal===k).length;
+  return {ativos,av,dist:[{l:'Baixo',v:cnt('baixo')},{l:'Intermed.',v:cnt('intermediario')},{l:'Alto',v:cnt('alto')},{l:'Muito alto',v:cnt('muito alto')},{l:'Sem dados',v:av.filter(x=>!x.a||!x.a.catFinal).length}]};
+}
+function vDash(){
+  const {ativos,av,dist}=estat();const al=todosAlertas();
+  const comCac=av.filter(x=>ultimoCAC(x.p.id)).length;
+  const cacDist=['CAC 0','CAC 1–99','CAC 100–399','CAC ≥400'].map(k=>({l:k,v:av.filter(x=>{const u=ultimoCAC(x.p.id);return u&&catCAC(u.cac)===k}).length}));
+  const reclass=av.filter(x=>x.a&&x.a.cat&&x.a.cat!==x.a.catFinal).length;
+  const fen={};av.forEach(x=>{if(x.a&&x.a.fenotipo)fen[x.a.fenotipo]=(fen[x.a.fenotipo]||0)+1});
+  return `<div class="grid g4">
+   <div class="card kpi"><div class="l">Pacientes no programa</div><div class="v">${ativos.length}</div></div>
+   <div class="card kpi"><div class="l">Com escore de cálcio</div><div class="v">${comCac} <small class="muted">(${ativos.length?Math.round(comCac/ativos.length*100):0}%)</small></div></div>
+   <div class="card kpi"><div class="l">Reclassificados pelo CAC</div><div class="v">${reclass}</div></div>
+   <div class="card kpi"><div class="l">Alertas ativos</div><div class="v" style="color:var(--high)">${al.filter(a=>a.n==='alta').length} <small class="muted">críticos / ${al.length}</small></div></div>
+  </div>
+  <div class="grid g2">
+   <div class="card"><h3>Estratificação de risco final (Framingham/ERG + CAC)</h3>${barras(dist,CORES_RISCO)}</div>
+   <div class="card"><h3>Distribuição do escore de cálcio (Agatston)</h3>${barras(cacDist,['#2e8b57','#d4a017','#c0392b','#7b1e1e'])}</div>
+   <div class="card"><h3>Fenótipos pressóricos (consultório × MRPA)</h3>${Object.keys(fen).length?barras(Object.entries(fen).map(([l,v])=>({l:l.replace('HAS ',''),v})),['#2d6cdf','#d4a017','#c0392b','#2e8b57']):'<p class="muted">Sem dados de MRPA.</p>'}</div>
+   <div class="card"><h3>Alertas críticos recentes</h3>${al.filter(a=>a.n==='alta').slice(0,6).map(a=>`<div class="alert"><b>${esc(a.p.nome)}</b> — ${esc(a.t)}</div>`).join('')||'<p class="muted">Nenhum alerta crítico.</p>'}
+   <button class="btn sec sm" onclick="view='alertas';render()">Ver todos</button></div>
+  </div>
+  ${db.pacientes.length?'':`<div class="card"><p>Nenhum paciente cadastrado. <button class="btn" onclick="seed()">Carregar dados de demonstração</button></p></div>`}`;
+}
+
+let filtro='';
+function vPac(){
+  const lista=db.pacientes.filter(p=>(p.nome+p.cns+p.cpf).toLowerCase().includes(filtro.toLowerCase())).sort((a,b)=>a.nome.localeCompare(b.nome));
+  return `<div class="card"><div class="flex"><h2 style="margin:0">Pacientes</h2><span class="sp"></span>
+   <input placeholder="Buscar nome, CPF ou CNS" value="${esc(filtro)}" oninput="filtro=this.value;const pos=this.selectionStart;render();const i=document.querySelector('#app input');i.focus();i.setSelectionRange(pos,pos)">
+   <button class="btn" onclick="formPaciente()">+ Novo paciente</button></div></div>
+  <div class="card"><table><tr><th>Nome</th><th>Idade</th><th>Sexo</th><th>Unidade</th><th>Última consulta</th><th>Risco (FRS)</th><th>CAC</th><th>Risco final</th><th>Alertas</th></tr>
+  ${lista.map(p=>{const c=ultimaConsulta(p),a=c?avaliar(p,c):null,u=ultimoCAC(p.id),n=alertasPaciente(p).length;
+   return `<tr class="click" onclick="fichaPaciente('${p.id}')"><td><b>${esc(p.nome)}</b>${p.ativo===false?' <span class="badge b-na">inativo</span>':''}</td><td>${idade(p.nasc)}</td><td>${p.sexo}</td><td>${esc(p.unidade||'')}</td>
+   <td>${c?fmtD(c.data):'—'}</td><td>${a&&a.risco!=null?a.risco.toFixed(1)+'%':'—'}</td><td>${u?u.cac:'—'}</td><td>${a?badge(a.catFinal):badge()}</td><td>${n?`<span class="badge b-high">${n}</span>`:''}</td></tr>`}).join('')||'<tr><td colspan=9 class="muted">Nenhum paciente.</td></tr>'}
+  </table></div>`;
+}
+
+function modal(html){$('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)fechar()"><div class="card">${html}</div></div>`;}
+const fechar=()=>$('#modal').innerHTML='';
+const fdata=f=>Object.fromEntries([...new FormData(f).entries()].concat([...f.querySelectorAll('input[type=checkbox]')].map(i=>[i.name,i.checked])));
+
+function formPaciente(id){
+  const p=db.pacientes.find(x=>x.id===id)||{sexo:'M',ativo:true};
+  modal(`<h2>${id?'Editar':'Novo'} paciente</h2><form id="fp">
+  <div class="row"><label style="grid-column:span 2">Nome completo*<input name="nome" required value="${esc(p.nome)}"></label>
+   <label>Data de nascimento*<input type="date" name="nasc" required value="${esc(p.nasc)}"></label>
+   <label>Sexo*<select name="sexo"><option value="M"${p.sexo==='M'?' selected':''}>Masculino</option><option value="F"${p.sexo==='F'?' selected':''}>Feminino</option></select></label></div>
+  <div class="row"><label>CPF<input name="cpf" value="${esc(p.cpf)}"></label><label>Cartão SUS (CNS)<input name="cns" value="${esc(p.cns)}"></label>
+   <label>Telefone<input name="tel" value="${esc(p.tel)}"></label><label>Unidade de saúde / ESF<input name="unidade" value="${esc(p.unidade)}"></label></div>
+  <div class="row"><label style="grid-column:span 2">Endereço<input name="end" value="${esc(p.end)}"></label>
+   <label class="chk"><input type="checkbox" name="consentimento"${p.consentimento?' checked':''}> Termo de consentimento (LGPD) assinado</label>
+   <label class="chk"><input type="checkbox" name="ativo"${p.ativo!==false?' checked':''}> Ativo no programa</label></div>
+  <p id="msg" class="muted"></p>
+  <div class="flex"><button class="btn">Salvar</button><button type="button" class="btn sec" onclick="fechar()">Cancelar</button></div></form>`);
+  $('#fp').onsubmit=e=>{e.preventDefault();const d=fdata(e.target);
+    if(idade(d.nasc)<40&&!confirm('O programa é voltado a maiores de 40 anos. Cadastrar mesmo assim?'))return;
+    if(!d.consentimento){$('#msg').innerHTML='<span style="color:var(--high)">Registre o consentimento LGPD antes de salvar dados clínicos.</span>';return;}
+    if(id)Object.assign(p,d);else db.pacientes.push({...d,id:uid(),criado:new Date().toISOString()});
+    log(`${id?'Editou':'Cadastrou'} paciente ${d.nome}`);save();fechar();render();if(id)fichaPaciente(id);};
+}
+
+function formConsulta(pid,cid){
+  const p=db.pacientes.find(x=>x.id===pid);const ant=ultimaConsulta(p)||{};
+  const c=db.consultas.find(x=>x.id===cid)||{data:new Date().toISOString().slice(0,10),fumante:ant.fumante,diabetes:ant.diabetes,antiHAS:ant.antiHAS,estatina:ant.estatina,dac:ant.dac,avc:ant.avc,hf:ant.hf};
+  const ck=(n,t)=>`<label class="chk"><input type="checkbox" name="${n}"${c[n]?' checked':''}> ${t}</label>`;
+  const nu=(n,t,ph)=>`<label>${t}<input type="number" step="any" name="${n}" value="${esc(c[n]??'')}" placeholder="${ph||''}"></label>`;
+  modal(`<h2>${cid?'Editar':'Nova'} consulta — ${esc(p.nome)}</h2><form id="fc">
+  <div class="row"><label>Data*<input type="date" name="data" required value="${c.data}"></label><label>Profissional<input name="prof" value="${esc(c.prof)}"></label></div>
+  <fieldset><legend>Fatores de risco e histórico</legend><div class="row">
+   ${ck('fumante','Tabagista atual')}${ck('diabetes','Diabetes')}${ck('antiHAS','Em uso de anti-hipertensivo')}${ck('estatina','Em uso de estatina')}
+   ${ck('dac','Doença arterial coronariana prévia')}${ck('avc','AVC/AIT prévio')}${ck('hf','História familiar de DAC precoce')}</div></fieldset>
+  <fieldset><legend>Pressão arterial</legend><div class="row">${nu('pas','PAS consultório (mmHg)')}${nu('pad','PAD consultório (mmHg)')}
+   ${nu('mrpa_pas','PAS média MRPA (mmHg)')}${nu('mrpa_pad','PAD média MRPA (mmHg)')}</div></fieldset>
+  <fieldset><legend>Exames laboratoriais e antropometria</legend><div class="row">${nu('ct','Colesterol total (mg/dL)')}${nu('hdl','HDL-c (mg/dL)')}${nu('ldl','LDL-c (mg/dL)')}
+   ${nu('tg','Triglicerídeos (mg/dL)')}${nu('glic','Glicemia jejum (mg/dL)')}${nu('peso','Peso (kg)')}${nu('altura','Altura (cm)')}${nu('cintura','Circ. abdominal (cm)')}</div></fieldset>
+  <fieldset><legend>Escore de cálcio coronariano (ECC)</legend><div class="row">${nu('cac','Escore de Agatston','deixe vazio se não realizado')}
+   <label>Data do exame<input type="date" name="cac_data" value="${esc(c.cac_data)}"></label><label>Serviço/laudo<input name="cac_local" value="${esc(c.cac_local)}"></label></div></fieldset>
+  <label>Observações / conduta<textarea name="obs" rows="3">${esc(c.obs)}</textarea></label>
+  <div id="prev" class="res"></div><br>
+  <div class="flex"><button class="btn">Salvar consulta</button><button type="button" class="btn sec" onclick="fichaPaciente('${pid}')">Cancelar</button></div></form>`);
+  const f=$('#fc');const upd=()=>{const d=fdata(f);const a=avaliar(p,d);
+    $('#prev').innerHTML=`<b>Prévia da estratificação:</b> FRS consultório ${a.rCons!=null?a.rCons.toFixed(1)+'%':'—'} ·
+    FRS c/ MRPA ${a.rMrpa!=null?a.rMrpa.toFixed(1)+'%':'—'} · Risco inicial ${badge(a.cat)} → final ${badge(a.catFinal)}
+    ${a.fenotipo?' · '+a.fenotipo:''}${a.motivo.length?'<br><small>'+a.motivo.join('; ')+'</small>':''}`;};
+  f.oninput=upd;upd();
+  f.onsubmit=e=>{e.preventDefault();const d=fdata(f);if(cid)Object.assign(c,d);else db.consultas.push({...d,id:uid(),pid});
+    log(`${cid?'Editou':'Registrou'} consulta de ${p.nome} (${d.data})`);save();render();fichaPaciente(pid);};
+}
+
+function fichaPaciente(pid){
+  const p=db.pacientes.find(x=>x.id===pid);const cs=consultasDe(pid);const c=cs[cs.length-1];const a=c?avaliar(p,c):null;
+  const al=alertasPaciente(p);
+  modal(`<div class="flex"><h2 style="margin:0">${esc(p.nome)}</h2><span class="sp"></span>
+   <button class="btn sec sm noprint" onclick="formPaciente('${pid}')">Editar cadastro</button>
+   <button class="btn sec sm noprint" onclick="imprimirFicha('${pid}')">Imprimir</button>
+   <button class="btn sm noprint" onclick="formConsulta('${pid}')">+ Consulta</button><button class="btn sec sm noprint" onclick="fechar()">✕</button></div>
+  <p class="muted">${idade(p.nasc)} anos · ${p.sexo==='M'?'Masculino':'Feminino'} · Nasc. ${fmtD(p.nasc)} · CNS ${esc(p.cns||'—')} · ${esc(p.unidade||'')} · Tel ${esc(p.tel||'—')}</p>
+  ${a?`<div class="res"><div class="flex"><div><b>Risco final:</b> ${badge(a.catFinal)}</div>
+   <div>FRS consultório: <b>${a.rCons!=null?a.rCons.toFixed(1)+'%':'—'}</b></div><div>FRS c/ MRPA: <b>${a.rMrpa!=null?a.rMrpa.toFixed(1)+'%':'—'}</b></div>
+   <div>Último CAC: <b>${ultimoCAC(pid)?ultimoCAC(pid).cac+' ('+catCAC(ultimoCAC(pid).cac)+')':'não realizado'}</b></div>
+   <div>Meta LDL-c: <b>&lt; ${a.metaLDL} mg/dL</b></div>${a.fenotipo?`<div>Fenótipo PA: <b>${a.fenotipo}</b></div>`:''}</div>
+   ${a.motivo.length?`<small class="muted">${a.motivo.join(' · ')}</small>`:''}</div>`:''}
+  ${al.map(x=>`<div class="alert ${x.n==='media'?'warn':x.n==='info'?'info':''}">${esc(x.t)}</div>`).join('')}
+  <div class="grid g2" style="margin-top:12px"><div><h3>Evolução do risco Framingham (%)</h3>${linha(cs.map(x=>({d:x.data,v:+(avaliar(p,x).risco||0).toFixed(1)})).filter(x=>x.v),'%')}</div>
+   <div><h3>Evolução do escore de cálcio</h3>${linha(cs.filter(x=>x.cac!==''&&x.cac!=null).map(x=>({d:x.cac_data||x.data,v:+x.cac})))}</div></div>
+  <h3>Histórico de consultas</h3><table><tr><th>Data</th><th>PA cons.</th><th>MRPA</th><th>CT/HDL/LDL</th><th>CAC</th><th>FRS</th><th>Risco</th><th class="noprint"></th></tr>
+  ${cs.slice().reverse().map(x=>{const v=avaliar(p,x);return `<tr><td>${fmtD(x.data)}</td><td>${x.pas?x.pas+'/'+x.pad:'—'}</td><td>${x.mrpa_pas?x.mrpa_pas+'/'+x.mrpa_pad:'—'}</td>
+   <td>${x.ct||'—'}/${x.hdl||'—'}/${x.ldl||'—'}</td><td>${x.cac!==''&&x.cac!=null?x.cac:'—'}</td><td>${v.risco!=null?v.risco.toFixed(1)+'%':'—'}</td><td>${badge(v.catFinal)}</td>
+   <td class="noprint"><button class="btn sec sm" onclick="formConsulta('${pid}','${x.id}')">Editar</button></td></tr>${x.obs?`<tr><td></td><td colspan=7 class="muted">${esc(x.obs)}</td></tr>`:''}`}).join('')||'<tr><td colspan=8 class="muted">Sem consultas.</td></tr>'}</table>`);
+}
+function imprimirFicha(pid){const html=$('#modal .card').innerHTML;const w=window.open('');w.document.write(`<html><head><title>Ficha</title>${document.querySelector('style').outerHTML}</head><body><main><div class="card">${html}</div></main></body></html>`);w.document.close();setTimeout(()=>w.print(),300);}
+
+let filtroAl='todos';
+function vAlertas(){const al=todosAlertas().filter(a=>filtroAl==='todos'||a.n===filtroAl).sort((a,b)=>({alta:0,media:1,info:2}[a.n]-{alta:0,media:1,info:2}[b.n]));
+  return `<div class="card"><div class="flex"><h2 style="margin:0">Alertas e notificações</h2><span class="sp"></span>
+  <select onchange="filtroAl=this.value;render()">${['todos','alta','media','info'].map(v=>`<option${v===filtroAl?' selected':''} value="${v}">${{todos:'Todas as prioridades',alta:'Alta',media:'Média',info:'Informativo'}[v]}</option>`).join('')}</select></div>
+  <p class="muted">Gerados automaticamente a partir da última consulta de cada paciente: retornos atrasados, exames pendentes (ECC/MRPA), metas não atingidas e terapias a avaliar.</p>
+  ${al.map(a=>`<div class="alert ${a.n==='media'?'warn':a.n==='info'?'info':''} flex"><span><b>${esc(a.p.nome)}</b> (${idade(a.p.nasc)}a, ${esc(a.p.unidade||'')}) — ${esc(a.t)}</span><span class="sp"></span><button class="btn sec sm" onclick="fichaPaciente('${a.p.id}')">Abrir</button></div>`).join('')||'<p class="muted">Nenhum alerta.</p>'}</div>`;}
+
+function vRel(){const {av,dist}=estat();
+  const unidades=[...new Set(av.map(x=>x.p.unidade||'—'))];
+  const linhas=av.filter(x=>x.a).map(x=>({nome:x.p.nome,idade:x.a.idade,sexo:x.p.sexo,unidade:x.p.unidade||'',data:x.c.data,frsCons:x.a.rCons?.toFixed(1)??'',frsMrpa:x.a.rMrpa?.toFixed(1)??'',cac:x.a.cac??'',riscoInicial:x.a.cat||'',riscoFinal:x.a.catFinal||'',fenotipo:x.a.fenotipo||'',ldl:x.c.ldl||'',metaLdl:x.a.metaLDL}));
+  window._rel=linhas;
+  const mud=av.filter(x=>x.a&&x.a.rCons!=null&&x.a.rMrpa!=null&&catRisco(x.p.sexo,x.a.rCons)!==catRisco(x.p.sexo,x.a.rMrpa)).length;
+  return `<div class="card noprint flex"><h2 style="margin:0">Relatórios</h2><span class="sp"></span><button class="btn sec" onclick="csv(window._rel,'relatorio_analitico.csv')">Exportar CSV</button><button class="btn" onclick="print()">Imprimir</button></div>
+  <div class="card"><h3>Relatório sintético — Projeto Coração do Futuro</h3><p class="muted">Emitido em ${new Date().toLocaleString('pt-BR')}</p>
+   <table><tr><th>Indicador</th><th>Valor</th></tr>
+   <tr><td>Pacientes avaliados</td><td>${linhas.length}</td></tr>
+   ${dist.map(d=>`<tr><td>Risco final: ${d.l}</td><td>${d.v} (${av.length?Math.round(d.v/av.length*100):0}%)</td></tr>`).join('')}
+   <tr><td>Reclassificados pelo escore de cálcio</td><td>${av.filter(x=>x.a&&x.a.cat&&x.a.cat!==x.a.catFinal).length}</td></tr>
+   <tr><td>Mudança de categoria ao usar MRPA no lugar da PA de consultório</td><td>${mud}</td></tr>
+   <tr><td>Hipertensão do avental branco / mascarada</td><td>${av.filter(x=>x.a?.fenotipo==='HAS do avental branco').length} / ${av.filter(x=>x.a?.fenotipo==='HAS mascarada').length}</td></tr>
+   <tr><td>Alto/muito alto risco em uso de estatina</td><td>${av.filter(x=>x.a&&/alto/.test(x.a.catFinal)&&x.c.estatina).length} de ${av.filter(x=>x.a&&/alto/.test(x.a.catFinal)).length}</td></tr>
+   </table></div>
+  <div class="card"><h3>Por unidade de saúde</h3><table><tr><th>Unidade</th><th>Pacientes</th><th>Baixo</th><th>Intermed.</th><th>Alto</th><th>Muito alto</th><th>Com CAC</th></tr>
+   ${unidades.map(u=>{const g=av.filter(x=>(x.p.unidade||'—')===u),k=c=>g.filter(x=>x.a?.catFinal===c).length;return `<tr><td>${esc(u)}</td><td>${g.length}</td><td>${k('baixo')}</td><td>${k('intermediario')}</td><td>${k('alto')}</td><td>${k('muito alto')}</td><td>${g.filter(x=>ultimoCAC(x.p.id)).length}</td></tr>`}).join('')}</table></div>
+  <div class="card"><h3>Relatório analítico</h3><table><tr><th>Paciente</th><th>Id.</th><th>Sx</th><th>Unidade</th><th>Últ. consulta</th><th>FRS cons.</th><th>FRS MRPA</th><th>CAC</th><th>Inicial</th><th>Final</th><th>Fenótipo PA</th></tr>
+   ${linhas.map(l=>`<tr><td>${esc(l.nome)}</td><td>${l.idade}</td><td>${l.sexo}</td><td>${esc(l.unidade)}</td><td>${fmtD(l.data)}</td><td>${l.frsCons}%</td><td>${l.frsMrpa?l.frsMrpa+'%':'—'}</td><td>${l.cac}</td><td>${badge(l.riscoInicial)}</td><td>${badge(l.riscoFinal)}</td><td>${l.fenotipo}</td></tr>`).join('')}</table></div>`;}
+
+function csv(rows,nome){if(!rows.length)return alert('Sem dados');const k=Object.keys(rows[0]);
+  const t='﻿'+[k.join(';')].concat(rows.map(r=>k.map(x=>`"${String(r[x]).replace(/"/g,'""')}"`).join(';'))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=nome;a.click();log('Exportou '+nome);}
+function baixar(t,nome){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=nome;a.click();}
+
+function vCfg(){return `<div class="card"><h2>Dados, backup e LGPD</h2>
+  <p>Neste MVP os dados ficam armazenados <b>somente neste navegador</b> (localStorage). Em produção: servidor com banco criptografado, autenticação por perfil e integração com e-SUS/PEC.</p>
+  <div class="flex"><button class="btn" onclick="baixar(JSON.stringify(db,null,2),'backup_coracao_do_futuro.json');log('Backup exportado')">Exportar backup (JSON)</button>
+  <label class="btn sec" style="flex-direction:row">Importar backup<input type="file" accept=".json" hidden onchange="importar(this.files[0])"></label>
+  <button class="btn sec" onclick="seed()">Carregar dados de demonstração</button>
+  <button class="btn sec" onclick="if(confirm('Apagar TODOS os dados deste navegador?')){db={pacientes:[],consultas:[],log:[]};save();render()}">Apagar todos os dados</button></div></div>
+  <div class="card"><h3>Trilha de auditoria (LGPD art. 37)</h3><table><tr><th>Data/hora</th><th>Ação</th></tr>
+  ${db.log.slice(0,50).map(l=>`<tr><td>${new Date(l.ts).toLocaleString('pt-BR')}</td><td>${esc(l.acao)}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">Sem registros.</td></tr>'}</table></div>
+  <div class="card"><h3>Referências clínicas usadas</h3><ul class="muted">
+  <li>Escore de Framingham para risco CV geral em 10 anos — D'Agostino et al., Circulation 2008 (base do Escore de Risco Global da SBC).</li>
+  <li>Categorias de risco e metas de LDL-c — Atualização da Diretriz Brasileira de Dislipidemias e Prevenção da Aterosclerose (SBC 2017/2019).</li>
+  <li>Reclassificação por escore de cálcio (CAC 0 / ≥100 / ≥300) — Diretriz SBC de Prevenção CV 2019 e ACC/AHA 2018.</li>
+  <li>MRPA: hipertensão se média ≥130/80 mmHg — Diretrizes Brasileiras de Hipertensão Arterial 2020.</li></ul>
+  <p class="muted"><b>Aviso:</b> ferramenta de apoio à decisão; não substitui o julgamento clínico. Algoritmos devem ser validados pela equipe médica do projeto.</p></div>`;}
+function importar(f){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.pacientes)throw 0;db=d;db.log=db.log||[];log('Backup importado');save();render();}catch(e){alert('Arquivo inválido')}};r.readAsText(f);}
+
+/* ===================== Demonstração ===================== */
+function seed(){
+  const nomes=['Paciente Exemplo A', 'Paciente Exemplo B', 'Paciente Exemplo C', 'Paciente Exemplo D', 'Paciente Exemplo E', 'Paciente Exemplo F', 'Paciente Exemplo G', 'Paciente Exemplo H', 'Paciente Exemplo I', 'Paciente Exemplo J', 'Paciente Exemplo K', 'Paciente Exemplo L', 'Paciente Exemplo M', 'Paciente Exemplo N', 'Paciente Exemplo O', 'Paciente Exemplo P'];
+  const ubs=['ESF Centro','ESF Norte','ESF Sul','ESF Esperança'];
+  let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;const ri=(a,b)=>Math.round(a+r()*(b-a));
+  nomes.forEach((n,i)=>{const sexo=i%2?'M':'F';const id=uid();const ano=2026-ri(41,75);
+    db.pacientes.push({id,nome:n.replace('Search','Silveira'),sexo,nasc:`${ano}-0${ri(1,9)}-1${ri(0,9)}`,cpf:'',cns:'7'+String(ri(1e7,9e7))+'0001',tel:'(48) 9'+ri(8000,9999)+'-'+ri(1000,9999),unidade:ubs[i%4],consentimento:true,ativo:true,criado:new Date().toISOString()});
+    const fum=r()<.25,dm=r()<.25,trat=r()<.45,est=r()<.3;
+    const nCons=ri(1,3);for(let k=0;k<nCons;k++){const m=ri(1,9)+k*6;const d=new Date(2025,0+m,ri(1,27)).toISOString().slice(0,10);
+      const pas=ri(118,168),mr=pas+ri(-18,10);const cac=k===nCons-1&&r()<.7?[0,0,12,45,130,320,520][ri(0,6)]:'';
+      db.consultas.push({id:uid(),pid:id,data:d,prof:'Dr(a). Equipe Coração do Futuro',fumante:fum,diabetes:dm,antiHAS:trat,estatina:est,dac:i===5,avc:false,hf:r()<.2,
+        pas,pad:ri(72,98),mrpa_pas:r()<.8?mr:'',mrpa_pad:ri(70,92),ct:ri(170,265),hdl:ri(34,68),ldl:ri(90,175),tg:ri(90,260),glic:dm?ri(120,190):ri(80,105),
+        peso:ri(58,98),altura:ri(152,182),cintura:ri(80,112),cac,cac_data:cac!==''?d:'',cac_local:cac!==''?'Hospital Exemplo — TC':'',obs:''});}});
+  log('Dados de demonstração carregados');save();render();
+}
+/* Paciente fictício fixo — incluído automaticamente se ainda não existir */
+(function(){
+  if(db.pacientes.some(p=>p.id==='pf0001'))return;
+  db.pacientes.push({id:'pf0001',nome:'Paciente Exemplo Z',sexo:'M',nasc:'1968-04-15',cpf:'000.000.000-00',cns:'700000000000001',tel:'(48) 90000-0000',unidade:'ESF Centro',end:'Rua Exemplo, 123 - Centro',consentimento:true,ativo:true,criado:new Date().toISOString()});
+  const base={pid:'pf0001',prof:'Dra. Exemplo',fumante:true,diabetes:false,antiHAS:false,estatina:false,dac:false,avc:false,hf:true,altura:174};
+  db.consultas.push(
+    {...base,id:'pc0001',data:'2025-09-10',pas:136,pad:86,mrpa_pas:'',mrpa_pad:'',ct:228,hdl:41,ldl:152,tg:180,glic:98,peso:88,cintura:102,cac:'',cac_data:'',cac_local:'',obs:'Primeira avaliação. Solicitada MRPA e tomografia para escore de cálcio.'},
+    {...base,id:'pc0002',data:'2026-03-18',pas:132,pad:84,mrpa_pas:142,mrpa_pad:88,ct:221,hdl:42,ldl:146,tg:170,glic:101,peso:87,cintura:101,cac:185,cac_data:'2026-03-02',cac_local:'Hospital Exemplo - TC',obs:'MRPA alterada com PA de consultório limítrofe. CAC 185. Orientada cessação do tabagismo.'});
+  log('Paciente fictício incluído');save();
+})();
+render();
+</script>
+</body>
+</html>
