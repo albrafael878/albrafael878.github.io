@@ -92,23 +92,34 @@
 
   footer{padding:50px 0;text-align:center;color:var(--mut);border-top:1px solid var(--line)}
   footer .btns{justify-content:center;margin:18px 0}
+
+  .filtros{display:flex;flex-wrap:wrap;gap:8px;margin:-14px 0 26px}
+  .filtro{padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:.88rem;cursor:pointer}
+  .filtro:hover{color:var(--txt)} .filtro.on{background:var(--acc);border-color:var(--acc);color:#0b0f17;font-weight:600}
+  .card .cat{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:6px}
+  .card .big{font-family:"Space Grotesk",system-ui,sans-serif;font-size:1.5rem;font-weight:700;color:var(--acc);line-height:1.2;margin:4px 0 6px}
+  .card .big s{color:var(--mut);font-size:1rem;margin-right:6px}
+  .card .one{color:var(--mut);font-size:.94rem;margin-bottom:16px}
+  .card.oculto{display:none}
+  .tags{display:flex;flex-wrap:wrap;gap:8px}
+  .tags span{font-size:.88rem;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
 </style>
 </head>
 <body>
 
 <nav><div class="wrap">
   <a href="#" style="color:var(--txt)"><b>Rafael Albuquerque</b></a>
-  <ul><li><a href="#">Início</a></li><li><a href="#projetos">Projetos</a></li><li><a href="#ia">Estudos em IA</a></li><li><a href="#skills">Habilidades</a></li><li><a href="#trajetoria">Trajetória</a></li><li><a href="exemplos.html">Exemplos</a></li><li><a href="jogos.html">Jogos</a></li><li><a href="#contato">Contato</a></li></ul>
+  <ul><li><a href="#">Início</a></li><li><a href="#projetos">Projetos</a></li><li><a href="exemplos.html">Exemplos</a></li><li><a href="jogos.html">Jogos</a></li><li><a href="#sobre">Sobre</a></li><li><a href="#contato">Contato</a></li></ul>
 </div></nav>
 
 <header><div class="wrap hero">
   <div>
-    <span class="tag">Bacharel em Direito · Formando em Ciência da Computação &amp; Ciências Contábeis</span>
+    <span class="tag">Direito · Ciência da Computação · Ciências Contábeis</span>
     <h1>Transformo processos complexos em <span>soluções automáticas com IA</span>.</h1>
-    <p class="lead">Servidor público da área de segurança. Movido por desafios: entendo a regra, desenho a solução e só entrego quando ela funciona no mundo real. Aberto a novos casos de automação (RPA, IA, integrações): analiso o processo, faço o estudo de caso e proponho a solução.</p>
+    <p class="lead">Servidor público da área de segurança. Analiso o processo, faço o estudo de caso e entrego a automação funcionando.</p>
     <div class="btns">
       <a class="btn p" href="#projetos">Ver projetos</a>
-      <a class="btn" href="https://github.com/albrafael878" target="_blank">GitHub</a>
+      <a class="btn" href="jogos.html">Testar demos</a>
       <a class="btn" href="#contato">Contato</a>
     </div>
   </div>
@@ -116,131 +127,124 @@
 </div></header>
 
 <section id="projetos"><div class="wrap">
-  <h2>Projetos em destaque</h2>
-  <p class="sub">Problemas reais, soluções em produção.</p>
+  <h2>Projetos</h2>
+  <p class="sub">Problemas reais, resultados medidos.</p>
+  <div class="filtros"><button class="filtro on" data-f="todos">Todos</button><button class="filtro" data-f="auto">Automação e RPA</button><button class="filtro" data-f="sistemas">Sistemas e sites</button><button class="filtro" data-f="ia">IA e visão computacional</button><button class="filtro" data-f="hardware">Hardware</button><button class="filtro" data-f="estudos">Estudos</button></div>
   <div class="grid">
-
-    <article class="card dest">
+    <article class="card dest" data-cat="auto">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/></svg></div>
-      <h3>Automação de Procedimentos — Segurança Pública</h3>
-      <div class="nums">
-        <div><b><s>2–3 h</s> 5 min</b><span>por procedimento simples, do início ao fim</span></div>
-        <div><b>1 clique</b><span>para gerar o procedimento completo no sistema</span></div>
-        <div><b>4 gerações</b><span>de evolução até o servidor autônomo</span></div>
-      </div>
-      <p><b>Problema:</b> um procedimento simples levava de 2 a 3 horas de digitação repetitiva, com risco de erro em documentos formais.</p>
-      <p><b>Solução:</b> um sistema que evoluiu em 4 gerações, de prompts e extensão de navegador até um servidor autônomo. Ele detecta procedimentos novos, usa IA para analisar o registro, escolhe o conjunto de documentos, gera todas as peças e avisa pelo WhatsApp. Com um clique, o procedimento completo é montado no sistema em até 5 minutos, conforme a complexidade. O servidor só revisa e assina.</p>
-      <p><b>Resultado:</b> de 2–3 horas para até 5 minutos por procedimento, e o tempo livre vai para a parte que exige análise humana.</p>
-      <div class="chips"><span class="chip">Python</span><span class="chip">LLM / Claude</span><span class="chip">MCP</span><span class="chip">Automação web</span><span class="chip">WhatsApp</span><span class="chip">Whisper</span></div>
-      <p class="priv">Sistema de uso institucional: código e dados não são públicos. Apresentado como estudo de caso.</p>
+      <div class="cat">Automação e RPA</div>
+      <h3>Automação de procedimentos na segurança pública</h3>
+      <div class="big"><s>2–3 h</s> 5 min</div>
+      <p class="one">Com 1 clique, o sistema lê o registro, gera todas as peças e avisa no WhatsApp. A pessoa só revisa e assina.</p>
       <div class="links"><a href="exemplos.html#automacao">Ler estudo de caso →</a></div>
     </article>
-
-    <article class="card">
+    <article class="card" data-cat="sistemas">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v8h14v-8M10 20v-5h4v5"/></svg></div>
+      <div class="cat">Sistemas e sites</div>
+      <h3>Pizzaria e Comedoria Barros</h3>
+      <div class="big">Site no ar, vendendo</div>
+      <p class="one">Cliente real: cardápio, pedido online com Mercado Pago, cupons, reservas e o sistema da operação (caixa e salão).</p>
+      <div class="links"><a href="https://www.pzbarros.com.br" target="_blank" rel="noopener">Ver o site →</a><a href="exemplos.html#barros">Como funciona</a></div>
+    </article>
+    <article class="card" data-cat="sistemas">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg></div>
-      <h3>Saúde pública: controle de risco cardiovascular</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Sistema solicitado por um município para acompanhar pacientes com risco cardíaco e o exame de escore de cálcio.</dd><dt>Solução</dt><dd>MVP que calcula o risco cardiovascular (Framingham), classifica o escore de cálcio e gera alertas, relatórios e ficha do paciente, com controles de LGPD.</dd><dt>Resultado</dt><dd>MVP funcional: <b>cadastro, consultas, alertas automáticos, painel com gráficos e exportação</b> · roda no navegador, sem enviar dados para servidor.</dd><dt>Status</dt><dd>MVP desenvolvido a pedido do município.</dd></dl>
-      <div class="chips"><span class="chip">JavaScript</span><span class="chip">Saúde pública</span><span class="chip">LGPD</span><span class="chip">Relatórios</span></div>
-      <div class="links"><a href="saude-mvp.html">Testar o MVP →</a><a href="exemplos.html#saude">Como funciona</a></div>
+      <div class="cat">Sistemas e sites</div>
+      <h3>Saúde pública: risco cardiovascular</h3>
+      <div class="big">MVP para município</div>
+      <p class="one">Calcula o risco cardíaco, acompanha o escore de cálcio e gera alertas e relatórios.</p>
+      <div class="links"><a href="saude-mvp.html">Testar →</a><a href="exemplos.html#saude">Como funciona</a></div>
     </article>
-
-
-    <article class="card">
+    <article class="card" data-cat="ia">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.6-1.5L8 15"/></svg></div>
+      <div class="cat">IA e visão computacional</div>
+      <h3>Contador de pessoas e veículos</h3>
+      <div class="big">Tempo real</div>
+      <p class="one">A câmera reconhece pessoas e carros e conta quem cruza uma linha virtual.</p>
+      <div class="links"><a href="jogos.html#contador">Testar →</a><a href="exemplos.html#contador">Como funciona</a></div>
+    </article>
+    <article class="card" data-cat="auto">
       <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div>
+      <div class="cat">Automação e RPA</div>
       <h3>Fábrica de Reels</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Produzir vídeos curtos de direito penal ("é crime ou não é?") sem editar vídeo à mão.</dd><dt>Solução</dt><dd>Pipeline que recebe um roteiro e gera cenas, narração, legenda e montagem vertical sozinho; envia para aprovação no Telegram e publica pela API oficial do Instagram.</dd><dt>Resultado</dt><dd>Roteiro vira Reel pronto <b>sem edição manual</b> · narração e legenda <b>offline e gratuitas</b> · <b>teto de gasto mensal</b> com IA · retoma de onde parou se o PC desligar.</dd><dt>Status</dt><dd>Em desenvolvimento.</dd></dl>
-      <div class="chips"><span class="chip">Node.js</span><span class="chip">ffmpeg</span><span class="chip">Graph API</span><span class="chip">Telegram</span></div>
-      <div class="links"><a href="exemplos.html#reels">Ver exemplo →</a></div>
+      <div class="big">Roteiro → vídeo</div>
+      <p class="one">Gera cenas, narração e legenda sozinho e publica no Instagram após aprovação.</p>
+      <div class="links"><a href="exemplos.html#reels">Como funciona</a></div>
     </article>
-
-    <article class="card">
+    <article class="card" data-cat="sistemas">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
-      <h3>Bot de Gestão para Microempresa</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Dar a uma microempresa de doces controle de custo, preço e caixa sem planilha.</dd><dt>Solução</dt><dd>Bot no Telegram com botões: ficha técnica de custo, preço por markup e fluxo de caixa, seguindo o método do Sebrae.</dd><dt>Resultado</dt><dd>Preço calculado a partir do <b>custo real dos insumos</b> · vendas, compras e despesas registradas <b>em poucos toques</b> · relatórios semanais e mensais · <b>custo zero</b> (sem IA paga, só Telegram).</dd><dt>Status</dt><dd>Em desenvolvimento.</dd></dl>
-      <div class="chips"><span class="chip">Python</span><span class="chip">Telegram Bot</span><span class="chip">Contabilidade</span></div>
-      <div class="links"><a href="exemplos.html#gestao">Ver exemplo →</a></div>
+      <div class="cat">Sistemas e sites</div>
+      <h3>Bot de gestão para microempresa</h3>
+      <div class="big">Custo zero</div>
+      <p class="one">Preço, custo de insumos e caixa pelo Telegram, no método do Sebrae.</p>
+      <div class="links"><a href="exemplos.html#gestao">Como funciona</a></div>
     </article>
-
-  </div>
-</div></section>
-
-<section id="ia"><div class="wrap">
-  <h2>Estudos em Inteligência Artificial</h2>
-  <p class="sub">Aprendo construindo: cada conceito vira um projeto que roda.</p>
-  <div class="grid">
-    <article class="card">
+    <article class="card" data-cat="ia">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 18h10a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h10"/><circle cx="18" cy="6" r="1"/></svg></div>
+      <div class="cat">IA e visão computacional</div>
       <h3>Snake que aprende sozinho</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Entender aprendizado por reforço construindo, não só lendo.</dd><dt>Solução</dt><dd>Três versões do mesmo agente: tabela Q-Learning, rede neural (DQN) e PPO.</dd><dt>Resultado</dt><dd>Pontuação no teste: <b>27</b> (tabela) → <b>73</b> (DQN) → <b>112–116</b> (PPO). Mais de <b>4×</b> a versão inicial.</dd><dt>Status</dt><dd>Próximo: rodar no navegador para qualquer pessoa testar.</dd></dl>
-      <div class="chips"><span class="chip">Python</span><span class="chip">Reinforcement Learning</span></div>
+      <div class="big">27 → 116 pontos</div>
+      <p class="one">Três versões de IA aprendendo o jogo por tentativa e erro.</p>
       <div class="links"><a href="jogos.html#snake">Jogar →</a><a href="exemplos.html#snake">Como funciona</a></div>
     </article>
-    <article class="card">
+    <article class="card" data-cat="ia">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 16l2-5h14l2 5zM7 11l2-4h6l2 4"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+      <div class="cat">IA e visão computacional</div>
       <h3>Carro de corrida autônomo</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Mostrar que a técnica serve além de um único jogo.</dd><dt>Solução</dt><dd>Carro com sensores de distância numa pista com obstáculos, treinado com Q-Learning.</dd><dt>Resultado</dt><dd>Completa as <b>3 voltas</b> da pista sozinho no modo teste.</dd><dt>Status</dt><dd>Concluído.</dd></dl>
-      <div class="chips"><span class="chip">Python</span><span class="chip">Q-Learning</span></div>
+      <div class="big">3 voltas sozinho</div>
+      <p class="one">Sensores de distância e aprendizado por reforço numa pista com obstáculos.</p>
       <div class="links"><a href="jogos.html#corrida">Jogar →</a><a href="exemplos.html#corrida">Como funciona</a></div>
     </article>
-    <article class="card">
+    <article class="card" data-cat="ia">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.6-1.5L8 15"/></svg></div>
+      <div class="cat">IA e visão computacional</div>
+      <h3>Bateria no Ar e Mão Mouse</h3>
+      <div class="big">21 pontos da mão</div>
+      <p class="one">Gestos na frente da câmera viram batidas de bateria ou comandos do mouse.</p>
+      <div class="links"><a href="jogos.html#bateria">Tocar →</a><a href="exemplos.html#visao">Como funciona</a></div>
+    </article>
+    <article class="card" data-cat="hardware">
       <div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15 11.5h.01M18 13.5h.01"/></svg></div>
+      <div class="cat">Hardware</div>
       <h3>Controle Mágico (ESP32)</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Transformar movimento da mão em controle de videogame, com hardware barato.</dd><dt>Solução</dt><dd>Placa ESP32 com sensor de movimento que serve os jogos pelo Wi-Fi direto para o navegador da TV.</dd><dt>Resultado</dt><dd><b>2 versões</b> e <b>3 jogos</b> (Foguete, Pula-pula e Bateria) controlados inclinando e chacoalhando a mão · calibração automática.</dd><dt>Status</dt><dd>Concluído.</dd></dl>
-      <div class="chips"><span class="chip">ESP32</span><span class="chip">C++ / Arduino</span><span class="chip">Sensor MPU6050</span><span class="chip">JavaScript</span></div>
+      <div class="big">3 jogos</div>
+      <p class="one">Uma placa com sensor de movimento vira controle de videogame para a TV.</p>
       <div class="links"><a href="jogos.html#controle-magico">Jogar →</a><a href="exemplos.html#controle-magico">Como funciona</a></div>
     </article>
-    <article class="card">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.6-1.5L8 15"/></svg></div>
-      <h3>Visão computacional</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Fazer a câmera entender o que vê: contar pessoas e veículos e reconhecer gestos da mão.</dd><dt>Solução</dt><dd>Modelos de IA que rodam no próprio aparelho: detecção de objetos (COCO-SSD) e pontos da mão (MediaPipe).</dd><dt>Resultado</dt><dd><b>Contador:</b> conta pessoas e veículos que cruzam uma linha virtual, em tempo real · <b>Mão Mouse:</b> mover, clicar, rolar, arrastar janelas e dar zoom com gestos · <b>Bateria no Ar:</b> bateria tocada no ar, direto no navegador.</dd><dt>Status</dt><dd>Concluído.</dd></dl>
-      <div class="chips"><span class="chip">Python</span><span class="chip">OpenCV</span><span class="chip">MediaPipe</span><span class="chip">TensorFlow.js</span><span class="chip">JavaScript</span></div>
-      <div class="links"><a href="jogos.html#contador">Testar o contador →</a><a href="jogos.html#bateria">Bateria no Ar →</a><a href="exemplos.html#contador">Como funciona</a></div>
-    </article>
-    <article class="card">
+    <article class="card" data-cat="estudos">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z"/></svg></div>
+      <div class="cat">Estudos</div>
       <h3>Livro: Aprendendo a Criar IA</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Registrar o que aprendo de forma que outra pessoa consiga aprender também.</dd><dt>Solução</dt><dd>Livro escrito ao longo da trilha, com teoria, analogias, código e exercícios, na estrutura de trabalho acadêmico (ABNT).</dd><dt>Resultado</dt><dd>Material de consulta que acompanha cada projeto da trilha.</dd><dt>Status</dt><dd>Em escrita contínua.</dd></dl>
-      <div class="chips"><span class="chip">Didática</span><span class="chip">Documentação</span></div>
-      <div class="links"><a href="exemplos.html#livro">Ver exemplo →</a></div>
+      <div class="big">Teoria + prática</div>
+      <p class="one">Diário de estudo com conceitos do zero, analogias e exercícios.</p>
+      <div class="links"><a href="exemplos.html#livro">Como funciona</a></div>
     </article>
-    <article class="card">
+    <article class="card" data-cat="estudos">
       <div class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
+      <div class="cat">Estudos</div>
       <h3>Nand2Tetris</h3>
-      <dl class="res"><dt>Objetivo</dt><dd>Entender o que acontece por baixo do código.</dd><dt>Solução</dt><dd>Construir um computador do zero, das portas lógicas ao sistema operacional.</dd><dt>Resultado</dt><dd>Unidade de lógica booleana concluída.</dd><dt>Status</dt><dd>Em andamento.</dd></dl>
-      <div class="chips"><span class="chip">Arquitetura</span><span class="chip">Lógica booleana</span></div>
-      <div class="links"><a href="exemplos.html#nand2tetris">Ver exemplo →</a></div>
+      <div class="big">Da porta lógica ao SO</div>
+      <p class="one">Um computador construído do zero para entender o que há por baixo do código.</p>
+      <div class="links"><a href="exemplos.html#nand2tetris">Como funciona</a></div>
     </article>
   </div>
 </div></section>
 
-<section id="skills"><div class="wrap">
-  <h2>Habilidades</h2>
-  <p class="sub">Tecnologia, números e lei: uma combinação rara.</p>
-  <div class="skills">
-    <div class="sk"><h4>Automação &amp; IA</h4><p>Python, LLMs (Claude), agentes, MCP, Reinforcement Learning, Whisper</p></div>
-    <div class="sk"><h4>Desenvolvimento</h4><p>HTML, CSS, JavaScript, Node.js, APIs REST, bots (Telegram/WhatsApp)</p></div>
-    <div class="sk"><h4>Cibersegurança</h4><p>Em estudo: fundamentos de redes, segurança de aplicações, OSINT</p></div>
-    <div class="sk"><h4>Contabilidade &amp; Finanças</h4><p>Custos, formação de preço, fluxo de caixa, mercado de opções</p></div>
-    <div class="sk"><h4>Direito &amp; Processos</h4><p>Procedimentos formais, documentos jurídicos, legislação aplicada</p></div>
-  </div>
-</div></section>
-
-<section id="trajetoria"><div class="wrap">
-  <h2>Trajetória</h2>
-  <p class="sub">De onde vim e para onde vou.</p>
-  <div class="tl">
-    <div><small>Atual</small><h3>Servidor público — área de segurança</h3><p>Automatizo rotinas do próprio trabalho com IA.</p></div>
-    <div><small>Concluído</small><h3>Bacharelado em Direito</h3><p>Base jurídica que orienta os sistemas que automatizo.</p></div>
-    <div><small>Em andamento</small><h3>Graduação em Ciência da Computação</h3><p>Base em algoritmos, arquitetura de computadores e engenharia de software.</p></div>
-    <div><small>Em andamento</small><h3>Graduação em Ciências Contábeis</h3><p>Visão de custos, finanças e gestão aplicada aos sistemas que construo.</p></div>
-    <div><small>Em andamento</small><h3>Estudos em IA e Cibersegurança</h3><p>Trilha prática rumo a Engenheiro de IA.</p></div>
-    <div class="fut"><small>Próximo objetivo</small><h3>Mestrado e Doutorado em Tecnologia</h3><p>Pesquisa em IA aplicada ao setor público e jurídico.</p></div>
+<section id="sobre"><div class="wrap">
+  <h2>Sobre</h2>
+  <p class="sub">Tecnologia, números e lei.</p>
+  <div class="tags"><span>Python</span><span>IA / LLMs</span><span>RPA e automação web</span><span>Visão computacional</span><span>Aprendizado por reforço</span><span>JavaScript</span><span>Bots (Telegram/WhatsApp)</span><span>ESP32</span><span>Contabilidade de custos</span><span>Direito</span><span>Cibersegurança (em estudo)</span></div>
+  <div class="tl" style="margin-top:36px">
+    <div><small>Atual</small><h3>Servidor público, área de segurança</h3></div>
+    <div><small>Concluído</small><h3>Bacharelado em Direito</h3></div>
+    <div><small>Em andamento</small><h3>Ciência da Computação e Ciências Contábeis</h3></div>
+    <div class="fut"><small>Próximo objetivo</small><h3>Mestrado e doutorado em IA aplicada ao setor público</h3></div>
   </div>
 </div></section>
 
 <footer id="contato"><div class="wrap">
   <h2>Tem um processo repetitivo?</h2>
-  <p>Gosto de desafios. Me conte o processo: analiso, faço um estudo de caso e proponho uma automação (RPA, IA ou integração entre sistemas).<br>Também aberto a parcerias e pesquisa.</p>
+  <p>Me conte o processo: analiso e proponho uma automação.</p>
   <div class="btns">
     <a class="btn p" href="mailto:albrafael@gmail.com">E-mail</a>
     <a class="btn" href="https://linkedin.com/in/rafael-albuquerque-bb9573112" target="_blank">LinkedIn</a>
@@ -249,5 +253,11 @@
   <small>© 2026 Rafael Albuquerque</small>
 </div></footer>
 
+<script>
+document.querySelectorAll('.filtro').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.filtro').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.card[data-cat]').forEach(c=>c.classList.toggle('oculto',b.dataset.f!=='todos'&&c.dataset.cat!==b.dataset.f));
+});
+</script>
 </body>
 </html>
