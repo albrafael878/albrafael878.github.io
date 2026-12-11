@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bateria no Ar - Câmera</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1030;overflow:hidden;font-family:"Trebuchet MS",system-ui,Arial,sans-serif}
+  canvas{position:fixed;inset:0;display:block;width:100vw;height:100vh}
+  video{display:none}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted></video>
+<canvas id="c"></canvas>
+<script type="module">
+/* =========================================================
+   BATERIA NO AR - com a câmera do computador
+   A câmera vê suas mãos. Bata a mão (a ponta do dedo indicador)
+   em cima de um tambor desenhado na tela para tocar.
+   Teclas: V = mostrar/esconder vídeo | M = espelhar
+   ========================================================= */
+import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), video = document.getElementById('v');
+// a área do jogo ocupa a janela inteira (altura fixa 720, largura acompanha a janela)
+let W = 1280; const H = 720;
+function ajustarTamanho(){ W = Math.round(H * innerWidth / Math.max(1, innerHeight)); cv.width = W; cv.height = H; }
+ajustarTamanho(); addEventListener('resize', ajustarTamanho);
+function telaCheia(){ if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
+const TAU = Math.PI * 2;
+let mostrarVideo = true, espelhar = true, estado = 'Carregando...', erro = '';
+
+/* ---------- enquadramento (zoom digital) ----------
+   Amplia a imagem em volta de você para o seu corpo ocupar a tela toda.
+   Teclas: + / - = zoom   •   setas = mover o enquadramento   •   0 = voltar ao padrão */
+const PADRAO_ENQ = { zoom:1.6, cx:0.5, cy:0.45 };
+let enq = Object.assign({}, PADRAO_ENQ);
+try { Object.assign(enq, JSON.parse(localStorage.getItem('enqBateria') || '{}')); } catch(e){}
+function salvarEnq(){ try { localStorage.setItem('enqBateria', JSON.stringify(enq)); } catch(e){} }
+let recorte = { x:0, y:0, w:1, h:1 };   // parte da câmera (já espelhada) que aparece na tela
+function calcularRecorte(){
+  const va = (video.videoWidth || 16) / (video.videoHeight || 9);   // formato da câmera
+  const ta = W / H;                                                 // formato da tela
+  let w = 1 / enq.zoom, h = w * va / ta;                            // mantém a proporção sem esticar
+  if (h > 1){ h = 1 / enq.zoom; w = h * ta / va; }
+  w = Math.min(1, w); h = Math.min(1, h);
+  recorte = { w, h, x: Math.max(0, Math.min(1 - w, enq.cx - w / 2)), y: Math.max(0, Math.min(1 - h, enq.cy - h / 2)) };
+}
+// ponto da câmera (0..1) -> ponto da tela (0..1)
+function naTela(pt){
+  const x = espelhar ? 1 - pt.x : pt.x;
+  return { x: (x - recorte.x) / recorte.w, y: (pt.y - recorte.y) / recorte.h };
+}
+
+/* ---------- tambores (posições em fração da tela) ---------- */
+const PADS = [
+  { nome:'Prato',   x:0.05, y:0.10, w:0.25, h:0.25, cor:'#fbbf24', tipo:'prato',   som:'crash' },
+  { nome:'Chimbal', x:0.70, y:0.10, w:0.25, h:0.25, cor:'#a3e635', tipo:'prato',   som:'hihat' },
+  { nome:'Caixa',   x:0.14, y:0.52, w:0.26, h:0.28, cor:'#facc15', tipo:'tambor',  som:'snare' },
+  { nome:'Tom',     x:0.60, y:0.52, w:0.26, h:0.28, cor:'#38bdf8', tipo:'tambor',  som:'tom'   },
+  { nome:'Bumbo',   x:0.41, y:0.66, w:0.18, h:0.30, cor:'#ef4444', tipo:'bumbo',   som:'kick'  }
+];
+PADS.forEach(p => p.brilho = 0);
+
+/* ---------- som ---------- */
+let ac = null, ruido = null;
+function desbloquearSom(){
+  try {
+    if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:'interactive' });
+      ruido = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (ac.state === 'suspended') ac.resume();
+  } catch(e){}
+}
+addEventListener('pointerdown', () => { desbloquearSom(); telaCheia(); });   // 1º clique: som + tela cheia
+addEventListener('keydown', e => {
+  desbloquearSom();
+  if (e.key === 'v' || e.key === 'V') mostrarVideo = !mostrarVideo;
+  if (e.key === 'm' || e.key === 'M') espelhar = !espelhar;
+  if (e.key === 'f' || e.key === 'F') telaCheia();
+  let mudou = true;
+  if (e.key === '+' || e.key === '=') enq.zoom = Math.min(3, enq.zoom + 0.1);
+  else if (e.key === '-' || e.key === '_') enq.zoom = Math.max(1, enq.zoom - 0.1);
+  else if (e.key === 'ArrowLeft') enq.cx -= 0.03;
+  else if (e.key === 'ArrowRight') enq.cx += 0.03;
+  else if (e.key === 'ArrowUp') enq.cy -= 0.03;
+  else if (e.key === 'ArrowDown') enq.cy += 0.03;
+  else if (e.key === '0') enq = Object.assign({}, PADRAO_ENQ);
+  else mudou = false;
+  if (mudou){ enq.cx = Math.max(0, Math.min(1, enq.cx)); enq.cy = Math.max(0, Math.min(1, enq.cy)); salvarEnq(); avisoZoom = 2; e.preventDefault(); }
+  const n = '12345'.indexOf(e.key); if (n >= 0) tocar(PADS[n], 1);   // teste pelo teclado
+});
+function tom(freq, dur, tipo, vol, freqFim){
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+}
+function chiado(dur, vol, filtro, freq){
+  const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = ruido; f.type = filtro; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); s.stop(t + dur);
+}
+function somDe(nome, forca){
+  if (!ac) return;
+  const v = 0.5 + forca * 0.5;
+  try {
+    if (nome === 'kick'){ tom(150, 0.45, 'sine', 0.9 * v, 40); }
+    else if (nome === 'snare'){ chiado(0.22, 0.5 * v, 'highpass', 1500); tom(220, 0.1, 'triangle', 0.25 * v, 160); }
+    else if (nome === 'tom'){ tom(200, 0.35, 'sine', 0.6 * v, 90); }
+    else if (nome === 'hihat'){ chiado(0.08, 0.3 * v, 'highpass', 8000); }
+    else { chiado(0.9, 0.3 * v, 'highpass', 5000); }
+  } catch(e){}
+}
+
+/* ---------- efeitos ---------- */
+let parts = [], total = 0;
+function tocar(p, forca){
+  somDe(p.som, forca); p.brilho = 1; total++;
+  const cx = (p.x + p.w / 2) * W, cy = (p.y + p.h / 2) * H;
+  for (let i = 0; i < 12; i++){ const a = Math.random() * TAU, v = 150 + Math.random() * 250;
+    parts.push({ x:cx, y:cy, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:0.6, cor:p.cor }); }
+}
+
+/* ---------- câmera + detector de mãos ---------- */
+let detector = null, cameras = [], camAtual = 0, nomeCamera = '';
+// resolução baixa = reconhecimento bem mais rápido (as mãos continuam bem visíveis)
+async function abrirCamera(id){
+  if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+  const v = { width:{ ideal:640 }, height:{ ideal:360 }, frameRate:{ ideal:30 } };
+  if (id) v.deviceId = { exact:id };
+  const stream = await navigator.mediaDevices.getUserMedia({ video:v, audio:false });
+  video.srcObject = stream; await video.play();
+  nomeCamera = stream.getVideoTracks()[0].label || '';
+}
+// troca para a próxima câmera (tecla C)
+async function proximaCamera(){
+  if (cameras.length < 2) return;
+  camAtual = (camAtual + 1) % cameras.length;
+  try { localStorage.setItem('camBateria', cameras[camAtual].deviceId); } catch(e){}
+  await abrirCamera(cameras[camAtual].deviceId);
+}
+addEventListener('keydown', e => { if (e.key === 'c' || e.key === 'C') proximaCamera(); });
+async function iniciar(){
+  try {
+    estado = 'Abrindo a câmera...';
+    await abrirCamera(null);   // pede permissão (depois disso dá para ver o nome das câmeras)
+    cameras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    // prefere a câmera escolhida antes; senão, uma câmera real (evita câmeras virtuais como Camo/OBS)
+    let salva = null; try { salva = localStorage.getItem('camBateria'); } catch(e){}
+    let idx = cameras.findIndex(c => c.deviceId === salva);
+    if (idx < 0) idx = cameras.findIndex(c => !/camo|obs|virtual|snap|manycam|droid/i.test(c.label));
+    if (idx < 0) idx = 0;
+    camAtual = idx;
+    if (cameras[idx] && cameras[idx].label !== nomeCamera) await abrirCamera(cameras[idx].deviceId);
+    estado = 'Carregando o reconhecimento de mãos...';
+    const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opcoes = (delegate) => ({
+      baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate },
+      runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:0.5, minTrackingConfidence:0.5
+    });
+    try { detector = await HandLandmarker.createFromOptions(vision, opcoes('GPU')); }
+    catch(e){ detector = await HandLandmarker.createFromOptions(vision, opcoes('CPU')); }
+    estado = '';
+  } catch(e){
+    erro = (e && e.name === 'NotAllowedError') ? 'A câmera foi bloqueada. Clique no cadeado da barra de endereço e permita a câmera.'
+         : 'Não consegui iniciar: ' + (e && e.message ? e.message : e);
+  }
+}
+iniciar();
+
+/* ---------- acompanhamento das mãos ---------- */
+// cada "mão" guarda a posição anterior da ponta do dedo para medir a velocidade
+let maos = [];   // {x, y, vy, pad, ultimo, rastro:[]}
+const VEL_MINIMA = 0.9;      // velocidade para baixo (tela por segundo) para contar como batida
+const ESPERA = 0.12;         // segundos mínimos entre batidas no mesmo tambor pela mesma mão
+function padEm(x, y){ return PADS.find(p => x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h) || null; }
+let ultimoTempo = -1;
+function detectar(agora){
+  if (!detector || video.readyState < 2 || video.currentTime === ultimoTempo) return;
+  ultimoTempo = video.currentTime;
+  const r = detector.detectForVideo(video, agora);
+  const pontos = (r.landmarks || []).map(lm => {
+    const pt = naTela(lm[8]);   // ponta do dedo indicador, já na posição da tela
+    return { x: pt.x, y: pt.y, lm };
+  });
+  const novas = [];
+  pontos.forEach(pt => {
+    // liga com a mão mais próxima do quadro anterior
+    let melhor = null, dist = 0.25;
+    maos.forEach(m => { const d = Math.hypot(m.x - pt.x, m.y - pt.y); if (d < dist && !m.usada){ dist = d; melhor = m; } });
+    const m = melhor || { x:pt.x, y:pt.y, vy:0, pad:null, ultimo:{}, rastro:[], t:agora };
+    m.usada = true;
+    const dt = Math.max(0.001, (agora - m.t) / 1000);
+    const vy = (pt.y - m.y) / dt;
+    m.vy = m.vy * 0.4 + vy * 0.6;
+    const pad = padEm(pt.x, pt.y);
+    // BATIDA: a ponta do dedo entra num tambor descendo rápido
+    if (pad && pad !== m.pad && m.vy > VEL_MINIMA){
+      const ult = m.ultimo[pad.nome] || 0;
+      if (agora - ult > ESPERA * 1000){ m.ultimo[pad.nome] = agora; tocar(pad, Math.min(1, (m.vy - VEL_MINIMA) / 3)); }
+    }
+    m.x = pt.x; m.y = pt.y; m.t = agora; m.pad = pad; m.lm = pt.lm;
+    m.rastro.push({ x:pt.x, y:pt.y }); if (m.rastro.length > 8) m.rastro.shift();
+    novas.push(m);
+  });
+  novas.forEach(m => m.usada = false);
+  maos = novas;
+}
+
+/* ---------- desenho ---------- */
+function texto(t, x, y, tam, cor, alinh){
+  ctx.font = 'bold ' + tam + 'px "Trebuchet MS", system-ui, Arial, sans-serif';
+  ctx.textAlign = alinh || 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, tam / 5);
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(t, x, y);
+  ctx.fillStyle = cor || '#fff'; ctx.fillText(t, x, y);
+}
+function escurecer(hex, f){   // escurece uma cor #rrggbb
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c * f)).join(',') + ')';
+}
+function pedestal(x, yTopo, yChao){
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, yTopo); ctx.lineTo(x, yChao); ctx.stroke();
+  ctx.lineWidth = 5; ctx.beginPath();
+  ctx.moveTo(x, yChao - 30); ctx.lineTo(x - 45, yChao); ctx.moveTo(x, yChao - 30); ctx.lineTo(x + 45, yChao); ctx.stroke();
+}
+function prato(cx, cy, rx, cor, tremor){
+  const ry = rx * 0.22, inc = Math.sin(tremor * 25) * tremor * 0.12;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(inc);
+  const g = ctx.createLinearGradient(-rx, 0, rx, 0);
+  g.addColorStop(0, '#92400e'); g.addColorStop(0.3, cor); g.addColorStop(0.5, '#fef3c7'); g.addColorStop(0.7, cor); g.addColorStop(1, '#92400e');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,53,15,.35)'; ctx.lineWidth = 2;
+  for (let k = 0.25; k < 1; k += 0.18){ ctx.beginPath(); ctx.ellipse(0, 0, rx * k, ry * k, 0, 0, TAU); ctx.stroke(); }
+  ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.12, ry * 0.4, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#451a03'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+function tambor(cx, cy, rx, alturaCasco, cor, afunda){
+  const ry = rx * 0.3, topo = cy + afunda * 6;
+  // casco (cilindro)
+  const g = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+  g.addColorStop(0, escurecer(cor, 0.45)); g.addColorStop(0.35, cor); g.addColorStop(0.5, '#ffffff'); g.addColorStop(0.62, cor); g.addColorStop(1, escurecer(cor, 0.4));
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(cx - rx, topo); ctx.lineTo(cx - rx, topo + alturaCasco);
+  ctx.ellipse(cx, topo + alturaCasco, rx, ry, 0, Math.PI, 0, true);
+  ctx.lineTo(cx + rx, topo); ctx.closePath(); ctx.fill();
+  // aro de baixo e parafusos
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.ellipse(cx, topo + alturaCasco, rx, ry, 0, 0, Math.PI); ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  for (let k = -3; k <= 3; k++){ const lx = cx + k * rx * 0.3; ctx.fillRect(lx - 4, topo + 8, 8, alturaCasco - 16); }
+  // pele (branca) e aro cromado
+  const pele = ctx.createRadialGradient(cx - rx * 0.3, topo - ry * 0.3, 5, cx, topo, rx);
+  pele.addColorStop(0, '#ffffff'); pele.addColorStop(1, '#e2e8f0');
+  ctx.fillStyle = pele; ctx.beginPath(); ctx.ellipse(cx, topo, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 7; ctx.stroke();
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, topo, rx - 4, ry - 3, 0, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+}
+function bumbo(cx, cy, r, cor, afunda){
+  const s = 1 - afunda * 0.04;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.fillStyle = escurecer(cor, 0.5); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();          // casco
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 10; ctx.stroke();                                         // aro cromado
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 10, 0, 0, r * 0.88);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e5e7eb');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 0.84, 0, TAU); ctx.fill();                      // pele da frente
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, TAU); ctx.fill();                      // logo
+  ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.round(r * 0.55) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('♪', 0, 4);
+  ctx.fillStyle = '#e2e8f0';
+  for (let k = 0; k < 10; k++){ const a = k / 10 * TAU; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, 5, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function desenharPad(p){
+  const cx = (p.x + p.w / 2) * W, cy = (p.y + p.h / 2) * H, rx = p.w * W / 2, ry = p.h * H / 2;
+  if (p.brilho > 0){   // luz colorida quando toca
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, rx * 1.4);
+    g.addColorStop(0, p.cor); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = p.brilho * 0.7; ctx.fillStyle = g; ctx.fillRect(cx - rx * 1.5, cy - rx * 1.5, rx * 3, rx * 3); ctx.globalAlpha = 1;
+  }
+  if (p.tipo === 'prato'){ pedestal(cx, cy, H - 10); prato(cx, cy, rx * 0.95, p.cor, p.brilho); }
+  else if (p.tipo === 'bumbo'){ bumbo(cx, cy + ry * 0.15, Math.min(rx, ry) * 1.05, p.cor, p.brilho); }
+  else { pedestal(cx, cy + 60, H - 10); tambor(cx, cy - ry * 0.25, rx * 0.9, ry * 0.85, p.cor, p.brilho); }
+  texto(p.nome, cx, p.tipo === 'prato' ? cy - rx * 0.35 : (p.tipo === 'bumbo' ? cy + ry * 0.15 + Math.min(rx, ry) * 1.2 : cy - ry * 0.55), 26, '#fff');
+}
+const LIGACOES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function desenharMao(m){
+  const px = pt => naTela(pt).x * W, py = pt => naTela(pt).y * H;
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 4;
+  LIGACOES.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(px(m.lm[a]), py(m.lm[a])); ctx.lineTo(px(m.lm[b]), py(m.lm[b])); ctx.stroke(); });
+  // rastro do movimento
+  ctx.strokeStyle = 'rgba(253,224,71,.45)'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath();
+  m.rastro.forEach((r, i) => { i ? ctx.lineTo(r.x * W, r.y * H) : ctx.moveTo(r.x * W, r.y * H); }); ctx.stroke();
+  // baqueta: sai da mão (junta do indicador) e termina na ponta do dedo
+  const bx = px(m.lm[5]), by = py(m.lm[5]), tx = m.x * W, ty = m.y * H;
+  const ang = Math.atan2(ty - by, tx - bx), comp = Math.max(90, Math.hypot(tx - bx, ty - by) * 1.6);
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang);
+  const mad = ctx.createLinearGradient(0, -7, 0, 7); mad.addColorStop(0, '#fcd34d'); mad.addColorStop(0.5, '#d97706'); mad.addColorStop(1, '#92400e');
+  ctx.fillStyle = mad; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(-comp, -8); ctx.lineTo(-comp, 8); ctx.lineTo(0, 5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(4, 0, 11, 8, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+let anterior = performance.now(), avisoZoom = 0;
+function quadro(agora){
+  const dt = Math.min(0.05, (agora - anterior) / 1000); anterior = agora;
+  calcularRecorte();
+  detectar(agora);
+  // fundo: vídeo espelhado, ampliado (zoom) e escurecido
+  ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, 0, W, H);
+  if (mostrarVideo && video.readyState >= 2){
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const sx = (espelhar ? 1 - recorte.x - recorte.w : recorte.x) * vw;   // recorte na imagem original
+    ctx.save(); if (espelhar){ ctx.translate(W, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(video, sx, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, W, H); ctx.restore();
+    ctx.fillStyle = 'rgba(20,10,50,.62)'; ctx.fillRect(0, 0, W, H);
+  }
+  // chão do palco
+  const chao = ctx.createLinearGradient(0, H * 0.75, 0, H); chao.addColorStop(0, 'rgba(0,0,0,0)'); chao.addColorStop(1, 'rgba(0,0,0,.55)');
+  ctx.fillStyle = chao; ctx.fillRect(0, H * 0.75, W, H * 0.25);
+  PADS.forEach(p => { p.brilho = Math.max(0, p.brilho - dt * 4); desenharPad(p); });
+  maos.forEach(desenharMao);
+  parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; p.t -= dt;
+    ctx.globalAlpha = Math.max(0, p.t * 1.6); ctx.fillStyle = p.cor; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.fill(); });
+  ctx.globalAlpha = 1; parts = parts.filter(p => p.t > 0);
+
+  texto('Bateria no Ar', W / 2, 40, 46, '#fde047');
+  texto('versão 4  |  ' + (nomeCamera || 'câmera') + ' (C = trocar)  ' + video.videoWidth + 'x' + video.videoHeight + '  |  tela ' + W + 'x' + H + '  |  zoom ' + enq.zoom.toFixed(1), W - 20, 25, 16, '#94a3b8', 'right');
+  if (erro) texto(erro, W / 2, H / 2, 30, '#fca5a5');
+  else if (estado) texto(estado, W / 2, H / 2, 40, '#fff');
+  else if (!maos.length) texto('Mostre as mãos para a câmera', W / 2, 95, 30, '#e2e8f0');
+  else texto('Bata o dedo nos tambores!', W / 2, 95, 28, '#e2e8f0');
+  if (avisoZoom > 0){ avisoZoom -= dt; texto('Zoom ' + enq.zoom.toFixed(1) + 'x   (+/- zoom • setas movem • 0 = padrão)', W / 2, H / 2 - 60, 30, '#fde047'); }
+  if (!ac) texto('Clique na tela para ligar o som', W / 2, H - 25, 26, '#fca5a5');
+  else texto('Batidas: ' + total + '   •  +/- = zoom  •  setas = enquadrar  •  V = vídeo  •  1-5 = testar som', W / 2, H - 22, 20, '#cbd5e1');
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>

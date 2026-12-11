@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contador de pessoas e objetos — Rafael Albuquerque</title>
+<meta name="description" content="Detecção e contagem de pessoas e veículos em tempo real no navegador, com linha virtual de passagem. Visão computacional com TensorFlow.js.">
+<style>
+  :root{--bg:#0b0f17;--card:#141c2b;--line:#233046;--txt:#e6edf7;--mut:#9aa8bd;--acc:#5eead4}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;padding:16px}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .btn{padding:9px 16px;border-radius:10px;font:inherit;font-weight:600;font-size:.92rem;border:1px solid var(--line);color:var(--txt);background:var(--card);cursor:pointer}
+  .btn.p{background:var(--acc);color:#0b0f17;border:0}
+  .btn:hover{border-color:var(--acc)}
+  select{padding:8px;border-radius:10px;background:var(--card);color:var(--txt);border:1px solid var(--line);font:inherit}
+  .palco{display:grid;grid-template-columns:1fr 260px;gap:14px}
+  @media(max-width:820px){.palco{grid-template-columns:1fr}}
+  .tela{position:relative;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;aspect-ratio:16/9}
+  video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  canvas{cursor:crosshair}
+  .aviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);padding:20px}
+  .painel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px;align-content:start}
+  .num{font-size:2.2rem;font-weight:700;color:var(--acc);line-height:1}
+  .lbl{color:var(--mut);font-size:.82rem}
+  .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  small{color:var(--mut)}
+  ul{list-style:none;font-size:.9rem;color:var(--mut)}
+  ul b{color:var(--txt)}
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn p" id="b-ex">Vídeo de exemplo</button>
+  <button class="btn" id="b-cam">Usar a câmera</button>
+  <label class="btn">Escolher um vídeo<input type="file" id="b-arq" accept="video/*" hidden></label>
+  <select id="classe">
+    <option value="person">Contar: pessoas</option>
+    <option value="car,truck,bus,motorcycle">Contar: veículos</option>
+    <option value="bicycle">Contar: bicicletas</option>
+    <option value="*">Contar: tudo</option>
+  </select>
+  <button class="btn" id="b-zerar">Zerar</button>
+  <small id="status">Carregando o modelo de IA…</small>
+</div>
+
+<div class="palco">
+  <div class="tela">
+    <video id="v" playsinline muted loop></video>
+    <canvas id="c"></canvas>
+    <div class="aviso" id="aviso">Clique em <b>Vídeo de exemplo</b>, use a câmera ou escolha um vídeo.<br>Depois, arraste o mouse sobre a imagem para desenhar a linha de contagem.</div>
+  </div>
+  <div class="painel">
+    <div><div class="num" id="n-agora">0</div><div class="lbl">na tela agora</div></div>
+    <div class="dois">
+      <div><div class="num" id="n-ida">0</div><div class="lbl">cruzaram → / ↓</div></div>
+      <div><div class="num" id="n-volta">0</div><div class="lbl">cruzaram ← / ↑</div></div>
+    </div>
+    <div><div class="num" id="n-min">0</div><div class="lbl">passagens por minuto</div></div>
+    <ul id="lista"></ul>
+    <small>Vídeo de exemplo: faixa de pedestres em Toronto, por <a href="https://commons.wikimedia.org/wiki/File:Roncesvalles_Ave_crossing_at_Galley_Ave,_PXO_Type_A_lights_flashing,_July_2026.webm" target="_blank" style="color:var(--acc)">Qviri</a>, licença <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" style="color:var(--acc)">CC BY-SA 4.0</a>.</small>
+    <small>Tudo roda no seu aparelho. A imagem não é enviada para lugar nenhum.</small>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+const NOMES={person:'pessoa',car:'carro',truck:'caminhão',bus:'ônibus',motorcycle:'moto',bicycle:'bicicleta',dog:'cachorro',cat:'gato','cell phone':'celular',backpack:'mochila',handbag:'bolsa',bottle:'garrafa',cup:'copo',chair:'cadeira',laptop:'notebook'};
+const v=document.getElementById('v'),c=document.getElementById('c'),cx=c.getContext('2d'),st=document.getElementById('status'),aviso=document.getElementById('aviso');
+let modelo=null,rodando=false,linha=null,arrastando=null,trilhas=[],proxId=1,ida=0,volta=0,passagens=[];
+cocoSsd.load({base:'mobilenet_v2'}).then(m=>{modelo=m;st.textContent='Modelo pronto.'}).catch(()=>st.textContent='Não foi possível carregar o modelo (precisa de internet).');
+
+function iniciar(){aviso.style.display='none';v.play();if(!rodando){rodando=true;requestAnimationFrame(quadro)}}
+document.getElementById('b-cam').onclick=async()=>{
+  try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});v.removeAttribute('src');iniciar()}
+  catch(e){st.textContent='Câmera não liberada. Tente escolher um vídeo.'}
+};
+document.getElementById('b-ex').onclick=()=>{v.srcObject=null;v.src='exemplo-rua.webm';document.getElementById('classe').value='*';trilhas=[];ida=volta=0;passagens=[];
+  v.onloadedmetadata=()=>{const w=v.videoWidth,h=v.videoHeight;linha=[[w*.5,h*.6],[w*.5,h*.78]]};iniciar()};
+document.getElementById('b-arq').onchange=e=>{const f=e.target.files[0];if(!f)return;v.srcObject=null;v.src=URL.createObjectURL(f);iniciar()};
+document.getElementById('b-zerar').onclick=()=>{ida=volta=0;passagens=[];trilhas=[]};
+document.getElementById('classe').onchange=()=>{trilhas=[]};
+
+// linha virtual: arrastar sobre a imagem
+const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+c.addEventListener('pointerdown',e=>{arrastando=pos(e);linha=[arrastando,arrastando]});
+c.addEventListener('pointermove',e=>{if(arrastando)linha=[arrastando,pos(e)]});
+addEventListener('pointerup',()=>{arrastando=null});
+
+const lado=(p,l)=>Math.sign((l[1][0]-l[0][0])*(p[1]-l[0][1])-(l[1][1]-l[0][1])*(p[0]-l[0][0]));
+function cruzou(a,b,l){ // segmentos a-b e linha se cruzam
+  return lado(a,l)!==lado(b,l)&&lado(l[0],[a,b])!==lado(l[1],[a,b])&&lado(a,l)!==0;
+}
+
+async function quadro(){
+  if(v.readyState>=2&&modelo){
+    if(c.width!==v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;}
+    const filtro=document.getElementById('classe').value.split(',');
+    let bruto;try{bruto=await modelo.detect(v,100,.35)}catch(e){st.textContent=location.protocol==='file:'?'A detecção não roda com o arquivo aberto direto do computador. Abra pelo site publicado ou por um servidor local.':'Erro na detecção: '+e.message;rodando=false;return}
+    const det=bruto.filter(d=>filtro[0]==='*'||filtro.includes(d.class));
+    // rastreamento simples: liga cada detecção à trilha mais próxima do quadro anterior
+    const usadas=new Set(),novas=[];
+    det.forEach(d=>{
+      const[x,y,w,h]=d.bbox,ct=[x+w/2,y+h/2];let melhor=null,dist=Math.max(w,h)*.8;
+      trilhas.forEach(t=>{if(usadas.has(t.id)||t.classe!==d.class)return;const dd=Math.hypot(t.ct[0]-ct[0],t.ct[1]-ct[1]);if(dd<dist){dist=dd;melhor=t}});
+      if(melhor){usadas.add(melhor.id);
+        if(linha&&!melhor.contado&&Math.hypot(linha[1][0]-linha[0][0],linha[1][1]-linha[0][1])>10&&cruzou(melhor.ct,ct,linha)){
+          melhor.contado=true;(lado(ct,linha)>0?ida++:volta++);passagens.push(performance.now())}
+        novas.push({...melhor,ct,bbox:d.bbox,score:d.score,sumiu:0})}
+      else novas.push({id:proxId++,classe:d.class,ct,bbox:d.bbox,score:d.score,sumiu:0,contado:false});
+    });
+    trilhas.forEach(t=>{if(!usadas.has(t.id)&&t.sumiu<8)novas.push({...t,sumiu:t.sumiu+1})});
+    trilhas=novas;
+    desenhar(det);
+  }
+  requestAnimationFrame(quadro);
+}
+function desenhar(det){
+  cx.clearRect(0,0,c.width,c.height);const esp=Math.max(2,c.width/400);
+  cx.lineWidth=esp;cx.font=`600 ${Math.max(12,c.width/60)}px system-ui`;
+  trilhas.filter(t=>!t.sumiu).forEach(t=>{const[x,y,w,h]=t.bbox;cx.strokeStyle=t.contado?'#f5c518':'#5eead4';cx.strokeRect(x,y,w,h);
+    const txt=`${NOMES[t.classe]||t.classe} #${t.id} ${(t.score*100|0)}%`;cx.fillStyle='rgba(11,15,23,.8)';cx.fillRect(x,y-22*esp/2-4,cx.measureText(txt).width+10,22*esp/2+4);cx.fillStyle='#e6edf7';cx.fillText(txt,x+5,y-6)});
+  if(linha){cx.strokeStyle='#ff5d5d';cx.lineWidth=esp*2;cx.setLineDash([12,8]);cx.beginPath();cx.moveTo(...linha[0]);cx.lineTo(...linha[1]);cx.stroke();cx.setLineDash([])}
+  const agora=performance.now();passagens=passagens.filter(t=>agora-t<60000);
+  document.getElementById('n-agora').textContent=det.length;
+  document.getElementById('n-ida').textContent=ida;
+  document.getElementById('n-volta').textContent=volta;
+  document.getElementById('n-min').textContent=passagens.length;
+  const cont={};det.forEach(d=>cont[d.class]=(cont[d.class]||0)+1);
+  document.getElementById('lista').innerHTML=Object.entries(cont).map(([k,n])=>`<li><b>${n}</b> ${NOMES[k]||k}</li>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogos e demos — Rafael Albuquerque</title>
+<meta name="description" content="Snake e carro que aprendem sozinhos, contador de pessoas com visão computacional e jogos com ESP32, rodando no navegador.">
+<meta name="author" content="Rafael Albuquerque">
+<link rel="canonical" href="https://albrafael878.github.io/jogos.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Jogos e demos de IA — Rafael Albuquerque">
+<meta property="og:description" content="Snake e carro que aprendem sozinhos, contador de pessoas com visão computacional e jogos com ESP32, rodando no navegador.">
+<meta property="og:url" content="https://albrafael878.github.io/jogos.html">
+<meta property="og:image" content="https://albrafael878.github.io/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0f17; --bg2:#111827; --card:#141c2b; --line:#233046;
+    --txt:#e6edf7; --mut:#9aa8bd; --acc:#5eead4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.6}
+  a{color:var(--acc);text-decoration:none}
+  h1,h2,h3,nav b{font-family:"Space Grotesk",system-ui,sans-serif;letter-spacing:-.01em}
+  .ico svg,.btn svg{width:26px;height:26px;stroke:var(--acc);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .btn svg{width:17px;height:17px;stroke:currentColor;vertical-align:-3px;margin-right:6px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+
+  nav{position:sticky;top:0;z-index:10;background:rgba(11,15,23,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;justify-content:space-between;align-items:center;height:60px}
+  nav b{letter-spacing:.5px}
+  nav ul{display:flex;gap:22px;list-style:none;font-size:.92rem}
+  nav ul a{color:var(--mut)} nav ul a:hover{color:var(--txt)}
+  @media(max-width:640px){nav ul{display:none}}
+
+  header{padding:90px 0 70px}
+  .hero{display:grid;grid-template-columns:1fr 220px;gap:48px;align-items:center}
+  @media(max-width:760px){.hero{grid-template-columns:1fr}.foto{order:-1;width:160px!important;height:160px!important}}
+  .tag{display:inline-block;font-size:.8rem;color:var(--acc);border:1px solid rgba(94,234,212,.35);padding:4px 12px;border-radius:99px;margin-bottom:18px}
+  h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;margin-bottom:18px}
+  h1 span{color:var(--acc)}
+  .lead{color:var(--mut);font-size:1.1rem;max-width:560px;margin-bottom:28px}
+  .foto{width:220px;height:220px;border-radius:50%;border:3px solid var(--line);background:var(--card) center/cover;display:grid;place-items:center;color:var(--mut);font-size:.85rem;text-align:center}
+  .btns{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{padding:11px 20px;border-radius:10px;font-weight:600;font-size:.95rem;border:1px solid var(--line);color:var(--txt);background:var(--card)}
+  .btn.p{background:var(--acc);color:#0b0f17;border:0}
+  .btn:hover{border-color:var(--acc)}
+
+  section{padding:70px 0;border-top:1px solid var(--line)}
+  h2{font-size:1.7rem;margin-bottom:8px}
+  .sub{color:var(--mut);margin-bottom:34px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;transition:border-color .2s}
+  .card:hover{border-color:rgba(94,234,212,.5)}
+  .card .ico{margin-bottom:12px}
+  .card h3{font-size:1.15rem;margin-bottom:8px}
+  .card p{color:var(--mut);font-size:.94rem;margin-bottom:8px}
+  .card p b{color:var(--txt);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+  .chip{font-size:.75rem;padding:3px 10px;border-radius:99px;background:rgba(94,234,212,.08);color:var(--mut);border:1px solid var(--line)}
+  .card .links{margin-top:auto;display:flex;gap:16px;font-size:.9rem;font-weight:600}
+  .card.dest{grid-column:1/-1;border-left:3px solid var(--acc)}
+  .nums{display:flex;gap:36px;flex-wrap:wrap;margin:6px 0 18px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .nums div{display:flex;flex-direction:column}
+  .nums b{font-family:"Space Grotesk",system-ui,sans-serif;font-size:2rem;line-height:1.1;color:var(--acc)}
+  .nums s{color:var(--mut);font-size:1.1rem;margin-right:6px}
+  .nums span{color:var(--mut);font-size:.85rem}
+  .res{display:grid;grid-template-columns:88px 1fr;gap:6px 12px;font-size:.92rem;margin:6px 0 4px}
+  .res dt{color:var(--acc);font-weight:600}
+  .res dd{color:var(--mut)}
+  .res dd b{color:var(--txt);font-weight:600}
+  .priv{font-size:.8rem;color:var(--mut);font-style:italic}
+
+  .skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .sk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .sk h4{margin-bottom:8px;color:var(--acc)}
+  .sk p{color:var(--mut);font-size:.92rem}
+
+  .tl{border-left:2px solid var(--line);padding-left:24px;display:grid;gap:26px}
+  .tl div{position:relative}
+  .tl div::before{content:"";position:absolute;left:-31px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--acc)}
+  .tl div.fut::before{background:transparent;border:2px solid var(--acc)}
+  .tl small{color:var(--acc);font-weight:600}
+  .tl p{color:var(--mut);font-size:.94rem}
+
+  footer{padding:50px 0;text-align:center;color:var(--mut);border-top:1px solid var(--line)}
+  footer .btns{justify-content:center;margin:18px 0}
+
+  .ex{padding:56px 0;border-top:1px solid var(--line)}
+  .ex h2{margin-bottom:6px}
+  .flow{list-style:none;counter-reset:f;display:grid;gap:10px;margin:22px 0}
+  .flow li{counter-increment:f;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px 14px 56px;position:relative;color:var(--mut)}
+  .flow li b{color:var(--txt)}
+  .flow li::before{content:counter(f);position:absolute;left:18px;top:13px;width:26px;height:26px;border-radius:50%;border:1px solid var(--acc);color:var(--acc);display:grid;place-items:center;font-size:.85rem;font-weight:600}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--acc);font-weight:600}
+  td{color:var(--mut)} td b{color:var(--txt)}
+  blockquote{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:12px;padding:18px 20px;margin:18px 0;color:var(--mut)}
+  blockquote b{color:var(--txt)}
+  button.btn{cursor:pointer;font:inherit;font-weight:600}
+  .back{display:inline-block;margin-top:8px}
+</style>
+</head>
+<body>
+<body>
+<nav><div class="wrap">
+  <b>Rafael Albuquerque</b>
+  <ul><li><a href="index.html#projetos">Projetos</a></li><li><a href="exemplos.html">Exemplos</a></li><li><a href="index.html#contato">Contato</a></li></ul>
+</div></nav>
+<header style="padding:64px 0 32px"><div class="wrap">
+  <h1>Jogos e demos</h1>
+  <p class="lead">Projetos que rodam aqui mesmo, no navegador. Escolha um:</p>
+  <div class="btns"><a class="btn" href="#snake">Snake com IA</a><a class="btn" href="#corrida">Carro autônomo</a><a class="btn" href="#controle-magico">Controle Mágico</a><a class="btn" href="#contador">Contador de pessoas</a><a class="btn" href="#bateria">Bateria no Ar</a></div>
+</div></header>
+
+<section class="ex" id="snake"><div class="wrap">
+  <h2>Snake que aprende sozinho</h2>
+  <p class="sub">Aprendizado por reforço · <a href="exemplos.html#snake">como funciona</a></p>
+  <h3 style="margin-top:28px">Escolha o modo</h3>
+  <p style="color:var(--mut);margin:6px 0 14px">A versão 1 (tabela), rodando aqui no navegador. Escolha um modo:</p>
+  <div class="btns" style="margin-bottom:14px">
+    <button class="btn p" id="sk-treinada">Ver a IA treinada jogar</button>
+    <button class="btn" id="sk-zero">Ver aprendendo do zero</button>
+    <button class="btn" id="sk-rapido">Velocidade: normal</button>
+  </div>
+  <canvas id="sk" width="640" height="480" style="width:100%;max-width:640px;background:#0f1520;border:1px solid var(--line);border-radius:12px;display:block"></canvas>
+  <p id="sk-info" class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem">Clique em um dos botões acima.</p>
+<script src="snake-qtable.js"></script>
+<script>
+(()=>{
+const B=20,W=640,H=480,cv=document.getElementById('sk'),cx=cv.getContext('2d'),info=document.getElementById('sk-info');
+const DIRS=[[1,0],[0,1],[-1,0],[0,-1]]; // direita, baixo, esquerda, cima (sentido horário)
+let cobra,dir,comida,pontos,frames,Q,eps,modo,jogos,recorde,timer=null,velocidades=[[80,'normal'],[25,'rápida'],[1,'turbo']],vi=0;
+const colide=(x,y)=>x<0||y<0||x>W-B||y>H-B||cobra.slice(1).some(c=>c[0]===x&&c[1]===y);
+function novaComida(){do{comida=[Math.floor(Math.random()*W/B)*B,Math.floor(Math.random()*H/B)*B]}while(cobra.some(c=>c[0]===comida[0]&&c[1]===comida[1]))}
+function reiniciar(){const x=W/2,y=H/2;cobra=[[x,y],[x-B,y],[x-2*B,y]];dir=0;pontos=0;frames=0;novaComida()}
+function estado(){
+  const [hx,hy]=cobra[0],at=d=>colide(hx+DIRS[d][0]*B,hy+DIRS[d][1]*B);
+  return [at(dir),at((dir+1)%4),at((dir+3)%4),dir===2,dir===0,dir===3,dir===1,
+    comida[0]<hx,comida[0]>hx,comida[1]<hy,comida[1]>hy].map(Number).join('');
+}
+const q=s=>Q[s]||(Q[s]=[0,0,0]);
+function passo(){
+  const s=estado();
+  let a=Math.random()<eps?Math.floor(Math.random()*3):q(s).indexOf(Math.max(...q(s)));
+  dir=a===1?(dir+1)%4:a===2?(dir+3)%4:dir;
+  const h=[cobra[0][0]+DIRS[dir][0]*B,cobra[0][1]+DIRS[dir][1]*B];
+  cobra.unshift(h);frames++;
+  let r=0,fim=false;
+  if(colide(h[0],h[1])||frames>100*cobra.length){r=-10;fim=true}
+  else if(h[0]===comida[0]&&h[1]===comida[1]){pontos++;r=10;novaComida()}
+  else cobra.pop();
+  if(modo==='zero'){const v=q(s)[a],alvo=fim?r:r+0.9*Math.max(...q(estado()));q(s)[a]=v+0.1*(alvo-v)}
+  if(fim){jogos++;recorde=Math.max(recorde,pontos);if(modo==='zero')eps=Math.max(0.01,eps*0.995);reiniciar()}
+}
+function desenhar(){
+  cx.fillStyle='#0f1520';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#e6edf7';cx.fillRect(comida[0]+3,comida[1]+3,B-6,B-6);
+  cobra.forEach((c,i)=>{cx.fillStyle=i?'#2a9d8f':'#5eead4';cx.fillRect(c[0]+1,c[1]+1,B-2,B-2)});
+  info.textContent=modo==='zero'
+    ?`Aprendendo do zero · partida ${jogos+1} · pontos ${pontos} · recorde ${recorde} · exploração ${(eps*100).toFixed(0)}% · estados conhecidos ${Object.keys(Q).length}`
+    :`IA treinada (3.310 partidas de treino) · partida ${jogos+1} · pontos ${pontos} · recorde nesta sessão ${recorde}`;
+}
+function loop(){const n=vi===2?40:1;for(let i=0;i<n;i++)passo();desenhar()}
+function iniciar(m){
+  modo=m;jogos=0;recorde=0;
+  if(m==='zero'){Q={};eps=1}else{Q=JSON.parse(JSON.stringify(window.SNAKE_Q));eps=0}
+  reiniciar();clearInterval(timer);timer=setInterval(loop,velocidades[vi][0]);
+}
+document.getElementById('sk-treinada').onclick=()=>iniciar('treinada');
+document.getElementById('sk-zero').onclick=()=>iniciar('zero');
+document.getElementById('sk-rapido').onclick=e=>{vi=(vi+1)%3;e.target.textContent='Velocidade: '+velocidades[vi][1];if(timer){clearInterval(timer);timer=setInterval(loop,velocidades[vi][0])}};
+})();
+</script>
+</div></section>
+
+<section class="ex" id="corrida"><div class="wrap">
+  <h2>Carro de corrida autônomo</h2>
+  <p class="sub">Aprendizado por reforço · <a href="exemplos.html#corrida">como funciona</a></p>
+  <h3 style="margin-top:28px">Escolha o modo</h3>
+  <p style="color:var(--mut);margin:6px 0 14px">A pista, os cones e os pneus são os mesmos do projeto original.</p>
+  <div class="btns" style="margin-bottom:14px">
+    <button class="btn p" id="cr-treinada">Ver a IA treinada correr</button>
+    <button class="btn" id="cr-zero">Ver aprendendo do zero</button>
+    <button class="btn" id="cr-vel">Velocidade: normal</button>
+  </div>
+  <canvas id="cr" width="1100" height="750" style="width:100%;background:#367c3a;border:1px solid var(--line);border-radius:12px;display:block"></canvas>
+  <p id="cr-info" class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem">Clique em um dos botões acima.</p>
+<script src="corrida-qtable.js"></script>
+<script>
+(()=>{
+const W=1100,H=750,LP=104,VEL=5,GIRO=6,SENS=[-70,-35,0,35,70],ALC=220,NCP=36,VOLTAS=3,SEMPROG=120;
+const PC=[[190,610],[140,470],[150,300],[230,160],[370,110],[480,170],[500,290],[590,350],[700,300],[780,170],[900,120],[1000,210],[990,380],[880,470],[820,600],[680,660],[520,630],[360,670]];
+const OBS=[[60,.45,'cone'],[64,.45,'cone'],[68,.45,'cone'],[150,-.45,'pneus'],[235,.5,'cone'],[239,-.5,'cone'],[330,-.4,'pneus'],[336,-.4,'pneus'],[420,.45,'cone'],[470,-.45,'pneus'],[520,.4,'cone'],[524,.4,'cone']];
+const centro=[];const n=PC.length;
+for(let i=0;i<n;i++){const p0=PC[(i-1+n)%n],p1=PC[i],p2=PC[(i+1)%n],p3=PC[(i+2)%n];
+  for(let k=0;k<32;k++){const t=k/32,t2=t*t,t3=t2*t,f=j=>.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3);centro.push([f(0),f(1)])}}
+const N=centro.length,cps=[...Array(NCP)].map((_,i)=>centro[Math.floor(i*N/NCP)]);
+const normal=i=>{const a=centro[(i-1+N)%N],b=centro[(i+1)%N],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.hypot(dx,dy)||1;return[-dy/t,dx/t]};
+const obs=OBS.map(([i,d,tp])=>{const[nx,ny]=normal(i),dd=d*LP/2;return[centro[i][0]+nx*dd,centro[i][1]+ny*dd,tp==='cone'?11:14,tp]});
+// máscara de colisão (igual ao original: círculos ao longo do centro menos os obstáculos)
+const m=document.createElement('canvas');m.width=W;m.height=H;const mc=m.getContext('2d');
+mc.fillStyle='#fff';centro.forEach(p=>{mc.beginPath();mc.arc(p[0],p[1],LP/2,0,7);mc.fill()});
+mc.globalCompositeOperation='destination-out';obs.forEach(o=>{mc.beginPath();mc.arc(o[0],o[1],o[2]+2,0,7);mc.fill()});
+const md=mc.getImageData(0,0,W,H).data;
+const livre=(x,y)=>{x|=0;y|=0;return x>=0&&x<W&&y>=0&&y<H&&md[(y*W+x)*4+3]>127};
+// fundo
+const f=document.createElement('canvas');f.width=W;f.height=H;const fc=f.getContext('2d');
+for(let y=0;y<H;y+=50)for(let x=0;x<W;x+=50){fc.fillStyle=((x+y)/50)%2?'#367c3a':'#3e8840';fc.fillRect(x,y,50,50)}
+const trilha=(cor,r)=>{fc.fillStyle=cor;centro.forEach(p=>{fc.beginPath();fc.arc(p[0],p[1],r,0,7);fc.fill()})};
+trilha('#d6c494',LP/2+14);trilha('#ce2626',LP/2+5);trilha('#3a3c42',LP/2);
+fc.fillStyle='#fff';fc.fillRect(centro[0][0]-3,centro[0][1]-LP/2,6,LP);
+obs.forEach(o=>{fc.fillStyle=o[3]==='cone'?'#f57814':'#222';fc.beginPath();fc.arc(o[0],o[1],o[2],0,7);fc.fill();if(o[3]!=='cone'){fc.strokeStyle='#666';fc.lineWidth=3;fc.stroke()}});
+const cv=document.getElementById('cr'),cx=cv.getContext('2d'),info=document.getElementById('cr-info');
+let x,y,ang,prox,pts,voltas,semcp,sens,rastro,Q,eps,modo,jogos,recorde,completas,timer=null,vi=0;const vels=[[16,'normal',1],[16,'rápida',4],[1,'turbo',60]];
+function lerSens(){return SENS.map(r=>{const a=(ang+r)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);let d=4;while(d<ALC&&livre(x+c*d,y+s*d))d+=4;return Math.min(d,ALC)})}
+function reiniciar(){[x,y]=centro[0];ang=Math.atan2(centro[3][1]-centro[0][1],centro[3][0]-centro[0][0])*180/Math.PI;prox=1;pts=0;voltas=0;semcp=0;rastro=[];sens=lerSens()}
+const faixa=d=>d<50?2:d<120?1:0;
+function estado(){const al=cps[(prox+1)%NCP];let a=Math.atan2(al[1]-y,al[0]-x)*180/Math.PI-ang;a=((a+180)%360+360)%360-180;return sens.map(faixa).join('')+(a<-20?2:a>20?1:0)}
+function bateu(){const a=ang*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[[17,8],[17,-8],[-17,8],[-17,-8],[0,0]].some(([fx,fy])=>!livre(x+fx*c-fy*s,y+fx*s+fy*c))}
+const q=s=>Q[s]||(Q[s]=[0,0,0]);
+function passo(){
+  const s=estado(),a=Math.random()<eps?Math.floor(Math.random()*3):q(s).indexOf(Math.max(...q(s)));
+  if(a===1)ang+=GIRO;else if(a===2)ang-=GIRO;
+  const r0=ang*Math.PI/180;x+=Math.cos(r0)*VEL;y+=Math.sin(r0)*VEL;semcp++;
+  let r=0,fim=false;
+  if(bateu()||semcp>SEMPROG){r=-10;fim=true}
+  else{const c=cps[prox];if(Math.hypot(x-c[0],y-c[1])<LP*.6){r=10;pts++;semcp=0;if(prox===0){voltas++;if(voltas>=VOLTAS){r=50;fim=true;completas++}}prox=(prox+1)%NCP}}
+  sens=lerSens();rastro.push([x,y]);if(rastro.length>60)rastro.shift();
+  if(modo==='zero'){const v=q(s)[a],alvo=fim?r:r+.9*Math.max(...q(estado()));q(s)[a]=v+.1*(alvo-v)}
+  if(fim){jogos++;recorde=Math.max(recorde,pts);if(modo==='zero')eps=Math.max(.01,eps*.995);reiniciar()}
+}
+function desenhar(){
+  cx.drawImage(f,0,0);
+  cx.strokeStyle='rgba(94,234,212,.5)';cx.lineWidth=3;cx.beginPath();rastro.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke();
+  SENS.forEach((rel,i)=>{const a=(ang+rel)*Math.PI/180;cx.strokeStyle=['#5eead4','#f5c518','#e63946'][faixa(sens[i])];cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*sens[i],y+Math.sin(a)*sens[i]);cx.stroke()});
+  cx.save();cx.translate(x,y);cx.rotate(ang*Math.PI/180);cx.fillStyle='#e6edf7';cx.fillRect(-17,-8,34,16);cx.fillStyle='#0b0f17';cx.fillRect(4,-6,8,12);cx.restore();
+  cx.fillStyle='rgba(11,15,23,.8)';cx.fillRect(10,10,330,92);cx.fillStyle='#e6edf7';cx.font='bold 18px monospace';
+  cx.fillText(`Volta ${Math.min(voltas+1,3)}/3 · checkpoints ${pts}`,22,38);
+  cx.fillText(modo==='zero'?`Partida ${jogos+1} · explorando ${(eps*100).toFixed(0)}%`:`Partida ${jogos+1}`,22,64);
+  cx.fillText(`Corridas completas: ${completas}`,22,90);
+  info.textContent=modo==='zero'?`Aprendendo do zero · recorde ${recorde} checkpoints · situações conhecidas ${Object.keys(Q).length}`:`IA treinada (7.000 partidas de treino) · recorde nesta sessão ${recorde} checkpoints`;
+}
+function loop(){for(let i=0;i<vels[vi][2];i++)passo();desenhar()}
+function iniciar(md_){modo=md_;jogos=0;recorde=0;completas=0;if(md_==='zero'){Q={};eps=1}else{Q=JSON.parse(JSON.stringify(window.CORRIDA_Q));eps=0}reiniciar();clearInterval(timer);timer=setInterval(loop,vels[vi][0])}
+document.getElementById('cr-treinada').onclick=()=>iniciar('treinada');
+document.getElementById('cr-zero').onclick=()=>iniciar('zero');
+document.getElementById('cr-vel').onclick=e=>{vi=(vi+1)%3;e.target.textContent='Velocidade: '+vels[vi][1];if(timer){clearInterval(timer);timer=setInterval(loop,vels[vi][0])}};
+cx.drawImage(f,0,0);
+})();
+</script>
+</div></section>
+
+<section class="ex" id="controle-magico"><div class="wrap">
+  <h2>Controle Mágico</h2>
+  <p class="sub">Jogos do ESP32 · <a href="exemplos.html#controle-magico">como funciona</a></p>
+  
+  <p style="color:var(--mut);margin:6px 0 14px">Os mesmos jogos que rodam na placa. Sem o controle, use o teclado: <b>setas</b> para mover, <b>espaço</b> para pular/tocar, <b>M</b> para voltar ao menu. No celular, toque na tela.</p>
+  <iframe src="controle-magico.html" title="Controle Mágico" style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000;display:block" allow="autoplay"></iframe>
+  <p class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem">Clique dentro do jogo antes de usar o teclado.</p>
+</div></section>
+
+<section class="ex" id="contador"><div class="wrap">
+  <h2>Contador de pessoas e veículos</h2>
+  <p class="sub">Visão computacional · <a href="exemplos.html#contador">como funciona</a></p>
+  <p style="color:var(--mut);margin-bottom:14px">Use a câmera ou escolha um vídeo, depois arraste o mouse sobre a imagem para desenhar a linha de contagem.</p>
+  <iframe src="contador.html" title="Contador de pessoas" allow="camera" style="width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#0b0f17;display:block"></iframe>
+  <p class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem"><a href="contador.html" target="_blank">Abrir em tela cheia</a></p>
+</div></section>
+
+<section class="ex" id="bateria"><div class="wrap">
+  <h2>Bateria no Ar</h2>
+  <p class="sub">Visão computacional · <a href="exemplos.html#visao">como funciona</a></p>
+ <p style="color:var(--mut);margin-bottom:14px">Permita o uso da câmera e toque os tambores mexendo as mãos no ar. A imagem não sai do seu computador.</p>
+  <iframe src="bateria-camera.html" title="Bateria no Ar" allow="camera; autoplay" style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000;display:block"></iframe>
+  <p class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem">Não abriu a câmera? <a href="bateria-camera.html" target="_blank">Abra em tela cheia</a>.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <h2>Contato</h2>
+  <div class="btns">
+    <a class="btn" href="mailto:albrafael@gmail.com">E-mail</a>
+    <a class="btn" href="https://linkedin.com/in/rafael-albuquerque-bb9573112" target="_blank">LinkedIn</a>
+    <a class="btn" href="https://github.com/albrafael878" target="_blank">GitHub</a>
+  </div>
+  <p style="margin-top:24px"><small>© 2026 Rafael Albuquerque</small></p>
+</div></footer>
+</body>
+</html>
