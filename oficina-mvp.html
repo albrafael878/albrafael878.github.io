@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oficina · Ordens de serviço (demonstração)</title>
+<meta name="claude:search" content="Sistema de ordens de serviço para oficina mecânica, em demonstração com dados fictícios. Quadro de etapas (recepção, diagnóstico, serviço, pronto) com arrastar e soltar, orçamento de peças e mão de obra, estoque e tela de acompanhamento para o cliente. Visual claro e sóbrio, com destaque laranja. Parecido com um kanban ou um sistema de gestão de oficina.">
+
+<meta name="description" content="Demonstração: ordens de serviço de uma oficina mecânica, da chegada do carro à entrega e ao pagamento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f2ee;--card:#fff;--ink:#1c1e21;--mute:#6b6f76;--line:#dad8d0;--acc:#c2410c;--acc-soft:#fbede4;--ok:#2f6b3a;--warn:#a16207}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:28px;padding:0 24px;height:56px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.marca{font-weight:600;letter-spacing:.01em;white-space:nowrap;display:flex;align-items:center;gap:8px}
+#splash{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:50;transition:opacity .45s;cursor:pointer}
+#splash.sai{opacity:0;pointer-events:none}
+#splash .g{display:flex;flex-direction:column;align-items:center;gap:16px;color:#fff;animation:entra .5s ease-out both}
+#splash .nome{font-size:28px;font-weight:600;letter-spacing:.01em}
+#splash .nome b{color:var(--acc)}
+#splash .barra{width:160px;height:2px;background:#3a3c40;overflow:hidden}
+#splash .barra i{display:block;height:100%;width:0;background:var(--acc);animation:enche 1.7s .3s ease-in-out forwards}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@keyframes enche{to{width:100%}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .barra i{width:100%}}
+.marca b{color:var(--acc);font-weight:600}
+nav{display:flex;height:100%}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:0 14px;cursor:pointer;color:var(--mute);height:100%}
+nav button:hover{color:var(--ink)}
+nav button.ativo{color:var(--ink);border-bottom-color:var(--acc);font-weight:500}
+.aviso{font-size:13px;color:var(--mute);padding:8px 24px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.aviso button{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-decoration:underline}
+main{padding:24px;max-width:1320px;margin:0 auto}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:8px 14px;border-radius:4px;cursor:pointer}
+.btn:hover{background:#000}
+.btn.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn.sec:hover{border-color:var(--ink)}
+.btn.acc{background:var(--acc);border-color:var(--acc)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.numeros{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--card);border-radius:4px;margin-bottom:24px}
+.numeros div{padding:14px 16px;border-right:1px solid var(--line)}
+.numeros div:last-child{border-right:0}
+.numeros small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.numeros strong{font-size:22px;font-weight:500}
+.quadro{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:14px;align-items:start}
+.coluna{background:#eae8e2;border-radius:4px;padding:10px;min-height:220px}
+.coluna.alvo{outline:2px dashed var(--acc);outline-offset:-2px}
+.coluna h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:2px 4px 10px;display:flex;justify-content:space-between;color:var(--mute);font-weight:600}
+.os{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.os:hover{border-color:var(--ink)}
+.os.atrasada{border-left-color:var(--acc)}
+.os .l1{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.os .placa{font-weight:500;color:var(--ink)}
+.os .carro{font-weight:500;margin:2px 0}
+.os .l3{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.vazio{color:var(--mute);font-size:13px;padding:8px 4px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600;background:#faf9f6}
+td.n,th.n{text-align:right}
+.baixo{color:var(--acc);font-weight:500}
+section+section{margin-top:28px}
+h3{font-size:15px;margin:0 0 10px;font-weight:600}
+form.grade{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;max-width:720px;background:var(--card);border:1px solid var(--line);padding:20px;border-radius:4px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input,select,textarea{border:1px solid var(--line);border-radius:4px;padding:8px 10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+.inteiro{grid-column:1/-1}
+dialog{border:0;padding:0;border-radius:6px;width:min(760px,96vw);max-height:92vh;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,20,20,.45)}
+.dlg-topo{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;border-bottom:1px solid var(--line)}
+.dlg-corpo{padding:18px 22px;overflow:auto}
+.dlg-pe{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line);background:#faf9f6}
+.fechar{background:none;border:0;font-size:22px;line-height:1;cursor:pointer;color:var(--mute)}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px;margin-bottom:16px;font-size:14px}
+.info small{display:block;color:var(--mute);font-size:12px}
+.relato{background:#faf9f6;border:1px solid var(--line);padding:10px 12px;border-radius:4px;margin-bottom:18px;font-size:14px}
+.add{display:flex;gap:8px;margin:10px 0 4px}
+.add select{flex:1}
+.add input{width:70px}
+.remover{background:none;border:0;color:var(--mute);cursor:pointer}
+.remover:hover{color:var(--acc)}
+.total td{font-weight:600}
+.etapas{display:flex;margin:6px 0 18px}
+.etapas span{flex:1;padding:8px 6px;font-size:13px;text-align:center;border-top:3px solid var(--line);color:var(--mute)}
+.etapas span.feito{border-top-color:var(--ink);color:var(--ink)}
+.etapas span.agora{border-top-color:var(--acc);color:var(--acc);font-weight:600}
+.cartao{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:20px;max-width:640px}
+.erro{color:var(--acc);font-size:13px;margin:6px 0 0}
+.pronto{background:var(--acc-soft);border-left:3px solid var(--acc);padding:10px 12px;margin-bottom:14px}
+.dica{font-size:13px;color:var(--mute)}
+.dica button{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font-family:"IBM Plex Mono",monospace}
+@media (max-width:900px){.quadro{grid-template-columns:1fr 1fr}.numeros{grid-template-columns:1fr 1fr}.numeros div:nth-child(2){border-right:0}.numeros div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media (max-width:600px){header{gap:10px;padding:0 12px;overflow-x:auto}main{padding:16px}.quadro{grid-template-columns:1fr}form.grade{grid-template-columns:1fr}.info{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="g"><svg width="72" height="72" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#fff" stroke-width="6"/><polygon points="44,32 38,42.4 26,42.4 20,32 26,21.6 38,21.6" fill="#c2410c"/><circle cx="32" cy="32" r="4.5" fill="#1c1e21"/></svg><div class="nome">Oficina<b>.</b>OS</div><div class="barra"><i></i></div></div></div>
+<header>
+  <div class="marca"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#1c1e21" stroke-width="7"/><polygon points="44,32 38,42.4 26,42.4 20,32 26,21.6 38,21.6" fill="#c2410c"/><circle cx="32" cy="32" r="4.5" fill="#fff"/></svg><span>Oficina<b>.</b>OS</span></div>
+  <nav id="nav">
+    <button data-v="painel">Painel</button>
+    <button data-v="nova">Nova OS</button>
+    <button data-v="estoque">Peças e serviços</button>
+    <button data-v="cliente">Visão do cliente</button>
+  </nav>
+</header>
+<div class="aviso">Demonstração com dados fictícios. Tudo fica salvo só neste navegador. <button id="zerar">Restaurar dados de exemplo</button></div>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+
+<script>
+const ETAPAS=[
+  {id:'recepcao',nome:'Recepção'},
+  {id:'diagnostico',nome:'Diagnóstico'},
+  {id:'servico',nome:'Em serviço'},
+  {id:'pronto',nome:'Pronto'}
+];
+const PAGAMENTOS=['Pix','Cartão de débito','Cartão de crédito','Dinheiro'];
+const KEY='oficina-mvp-v1';
+const $=s=>document.querySelector(s);
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normPlaca=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+function seed(){
+  const agora=Date.now(),h=n=>agora-n*3600e3;
+  return{
+    seq:1006,
+    pecas:[
+      {id:'p1',nome:'Óleo 5W30 sintético (litro)',cat:'Motor',preco:42,estoque:24},
+      {id:'p2',nome:'Filtro de óleo',cat:'Motor',preco:35,estoque:9},
+      {id:'p3',nome:'Kit correia dentada',cat:'Motor',preco:290,estoque:3},
+      {id:'p4',nome:'Vela de ignição',cat:'Motor',preco:38,estoque:16},
+      {id:'p5',nome:'Pastilha de freio (jogo)',cat:'Freios',preco:160,estoque:6},
+      {id:'p6',nome:'Disco de freio (par)',cat:'Freios',preco:410,estoque:2},
+      {id:'p7',nome:'Amortecedor dianteiro',cat:'Suspensão',preco:380,estoque:4},
+      {id:'p8',nome:'Bateria 60 Ah',cat:'Elétrica',preco:520,estoque:3}
+    ],
+    servicos:[
+      {id:'s1',nome:'Troca de óleo e filtro',cat:'Revisão',preco:60},
+      {id:'s2',nome:'Diagnóstico eletrônico',cat:'Elétrica',preco:90},
+      {id:'s3',nome:'Troca de pastilhas',cat:'Freios',preco:120},
+      {id:'s4',nome:'Troca de discos',cat:'Freios',preco:150},
+      {id:'s5',nome:'Troca de amortecedores (par)',cat:'Suspensão',preco:240},
+      {id:'s6',nome:'Troca de correia dentada',cat:'Motor',preco:280},
+      {id:'s7',nome:'Alinhamento e balanceamento',cat:'Suspensão',preco:110}
+    ],
+    os:[
+      {n:1001,cliente:'Marcos Vieira',tel:'(81) 99999-0101',placa:'QWE1A23',carro:'Fiat Argo 2020',km:61200,relato:'Barulho ao frear e pedal baixo.',etapa:'servico',aberta:h(27),itens:[{ref:'s3',qtd:1,preco:120},{ref:'p5',qtd:1,preco:160},{ref:'s4',qtd:1,preco:150},{ref:'p6',qtd:1,preco:410}]},
+      {n:1002,cliente:'Luana Teixeira',tel:'(81) 99999-0202',placa:'RTY4B56',carro:'VW Gol 2016',km:118400,relato:'Revisão: troca de óleo vencida.',etapa:'pronto',aberta:h(5),itens:[{ref:'s1',qtd:1,preco:60},{ref:'p1',qtd:4,preco:42},{ref:'p2',qtd:1,preco:35}]},
+      {n:1003,cliente:'Paulo Henrique Lima',tel:'(81) 99999-0303',placa:'UIO7C89',carro:'Chevrolet Onix 2019',km:74900,relato:'Luz de injeção acesa, motor falhando em marcha lenta.',etapa:'diagnostico',aberta:h(3),itens:[{ref:'s2',qtd:1,preco:90}]},
+      {n:1004,cliente:'Carla Mendes',tel:'(81) 99999-0404',placa:'PAS2D34',carro:'Hyundai HB20 2021',km:39800,relato:'Carro puxando para a direita.',etapa:'recepcao',aberta:h(1),itens:[]},
+      {n:1005,cliente:'Roberto Alves',tel:'(81) 99999-0505',placa:'DFG5E67',carro:'Toyota Corolla 2017',km:132000,relato:'Não pega de manhã.',etapa:'entregue',aberta:h(30),entregue:h(2),pagamento:'Pix',itens:[{ref:'s2',qtd:1,preco:90},{ref:'p8',qtd:1,preco:520}]}
+    ]
+  };
+}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.os))return d}catch(e){}return seed()}
+let db=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+
+const achar=ref=>ref[0]==='p'?{...db.pecas.find(x=>x.id===ref),tipo:'Peça'}:{...db.servicos.find(x=>x.id===ref),tipo:'Serviço'};
+const total=os=>os.itens.reduce((s,i)=>s+i.qtd*i.preco,0);
+const osPorN=n=>db.os.find(o=>o.n===n);
+function tempo(ts){const m=Math.round((Date.now()-ts)/60000);if(m<60)return m+' min';const h=Math.floor(m/60);return h<24?h+' h':Math.floor(h/24)+' d '+(h%24)+' h'}
+const ehHoje=ts=>ts&&new Date(ts).toDateString()===new Date().toDateString();
+
+let vista='painel';
+function ir(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('ativo',b.dataset.v===v));render()}
+$('#nav').addEventListener('click',e=>{if(e.target.dataset.v)ir(e.target.dataset.v)});
+$('#zerar').onclick=e=>{const b=e.target;
+  if(b.dataset.ok){db=seed();save();$('#dlg').open&&$('#dlg').close();delete b.dataset.ok;b.textContent='Restaurar dados de exemplo';render();return}
+  b.dataset.ok=1;b.textContent='Clique de novo para confirmar';setTimeout(()=>{delete b.dataset.ok;b.textContent='Restaurar dados de exemplo'},4000)};
+
+function render(){({painel:vPainel,nova:vNova,estoque:vEstoque,cliente:vCliente})[vista]()}
+
+/* ---------- PAINEL ---------- */
+function vPainel(){
+  const abertas=db.os.filter(o=>o.etapa!=='entregue');
+  const entreguesHoje=db.os.filter(o=>o.etapa==='entregue'&&ehHoje(o.entregue));
+  const fat=entreguesHoje.reduce((s,o)=>s+total(o),0);
+  const emAberto=abertas.reduce((s,o)=>s+total(o),0);
+  $('#app').innerHTML=`
+    <h1>Painel da oficina</h1>
+    <p class="sub">Arraste a ordem de serviço para a próxima etapa ou clique nela para ver os detalhes.</p>
+    <div class="numeros">
+      <div><small>Carros na oficina</small><strong class="mono">${abertas.length}</strong></div>
+      <div><small>Prontos para retirar</small><strong class="mono">${abertas.filter(o=>o.etapa==='pronto').length}</strong></div>
+      <div><small>Orçado em aberto</small><strong class="mono">${brl(emAberto)}</strong></div>
+      <div><small>Recebido hoje</small><strong class="mono">${brl(fat)}</strong></div>
+    </div>
+    <div class="quadro">${ETAPAS.map(e=>{
+      const lista=abertas.filter(o=>o.etapa===e.id).sort((a,b)=>a.aberta-b.aberta);
+      return`<div class="coluna" data-etapa="${e.id}"><h2>${e.nome}<span class="mono">${lista.length}</span></h2>
+        ${lista.map(cartaoOS).join('')||'<div class="vazio">Nenhuma OS</div>'}</div>`}).join('')}
+    </div>
+    <section style="margin-top:28px"><h3>Entregues hoje</h3>
+      ${entreguesHoje.length?`<table><tr><th>OS</th><th>Placa</th><th>Carro</th><th>Cliente</th><th>Pagamento</th><th class="n">Total</th></tr>
+      ${entreguesHoje.map(o=>`<tr style="cursor:pointer" data-abrir="${o.n}"><td class="mono">#${o.n}</td><td class="mono">${esc(o.placa)}</td><td>${esc(o.carro)}</td><td>${esc(o.cliente)}</td><td>${esc(o.pagamento)}</td><td class="n mono">${brl(total(o))}</td></tr>`).join('')}</table>`
+      :'<p class="vazio">Nenhuma entrega hoje.</p>'}
+    </section>`;
+  ligarQuadro();
+}
+function cartaoOS(o){
+  const atrasada=(Date.now()-o.aberta)>24*3600e3;
+  return`<div class="os${atrasada?' atrasada':''}" draggable="true" data-abrir="${o.n}" title="${atrasada?'Há mais de 24 h na oficina':''}">
+    <div class="l1"><span class="placa mono">${esc(o.placa)}</span><span class="mono">#${o.n}</span></div>
+    <div class="carro">${esc(o.carro)}</div>
+    <div class="l3"><span>${esc(o.cliente)}</span><span class="mono">${tempo(o.aberta)}</span></div>
+    ${o.itens.length?`<div class="l3" style="margin-top:4px"><span>${o.itens.length} ${o.itens.length>1?'itens':'item'}</span><span class="mono" style="color:var(--ink)">${brl(total(o))}</span></div>`:''}
+  </div>`;
+}
+function ligarQuadro(){
+  $('#app').querySelectorAll('[data-abrir]').forEach(el=>el.addEventListener('click',()=>abrirOS(+el.dataset.abrir)));
+  $('#app').querySelectorAll('.os').forEach(el=>el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',el.dataset.abrir)));
+  $('#app').querySelectorAll('.coluna').forEach(col=>{
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('alvo')});
+    col.addEventListener('dragleave',()=>col.classList.remove('alvo'));
+    col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('alvo');
+      const os=osPorN(+e.dataTransfer.getData('text/plain'));if(!os)return;
+      os.etapa=col.dataset.etapa;save();render()});
+  });
+}
+
+/* ---------- DETALHE DA OS ---------- */
+let osAberta=null,msgErro='';
+function abrirOS(n){osAberta=n;msgErro='';desenharOS();if(!$('#dlg').open)$('#dlg').showModal()}
+function desenharOS(){
+  const o=osPorN(osAberta);if(!o)return;
+  const idx=ETAPAS.findIndex(e=>e.id===o.etapa);
+  const entregue=o.etapa==='entregue';
+  const opcoes=`<optgroup label="Serviços">${db.servicos.map(s=>`<option value="${s.id}">${esc(s.nome)} · ${brl(s.preco)}</option>`).join('')}</optgroup>
+    <optgroup label="Peças">${db.pecas.map(p=>`<option value="${p.id}">${esc(p.nome)} · ${brl(p.preco)} (estoque ${p.estoque})</option>`).join('')}</optgroup>`;
+  $('#dlg').innerHTML=`
+    <div class="dlg-topo"><div><h1>OS #${o.n} · <span class="mono">${esc(o.placa)}</span></h1><div class="dica">${esc(o.carro)} · aberta há ${tempo(o.aberta)}</div></div><button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="dlg-corpo">
+      <div class="etapas">${ETAPAS.map((e,i)=>`<span class="${entregue||i<idx?'feito':i===idx?'agora':''}">${e.nome}</span>`).join('')}<span class="${entregue?'agora':''}">Entregue</span></div>
+      <div class="info">
+        <div><small>Cliente</small>${esc(o.cliente)}</div>
+        <div><small>Telefone</small><span class="mono">${esc(o.tel)}</span></div>
+        <div><small>Quilometragem</small><span class="mono">${o.km?Number(o.km).toLocaleString('pt-BR')+' km':'—'}</span></div>
+      </div>
+      <div class="relato"><small class="dica">Relato do cliente</small><br>${esc(o.relato)||'—'}</div>
+      <h3>Orçamento</h3>
+      <table>
+        <tr><th>Item</th><th>Tipo</th><th class="n">Qtd</th><th class="n">Unitário</th><th class="n">Subtotal</th>${entregue?'':'<th></th>'}</tr>
+        ${o.itens.map((it,i)=>{const a=achar(it.ref);return`<tr><td>${esc(a.nome)}</td><td>${a.tipo}</td><td class="n mono">${it.qtd}</td><td class="n mono">${brl(it.preco)}</td><td class="n mono">${brl(it.qtd*it.preco)}</td>${entregue?'':`<td><button class="remover" data-rem="${i}" aria-label="Remover">×</button></td>`}</tr>`}).join('')||`<tr><td colspan="6" class="vazio">Nenhum item ainda. Adicione após o diagnóstico.</td></tr>`}
+        <tr class="total"><td colspan="4">Total</td><td class="n mono">${brl(total(o))}</td>${entregue?'':'<td></td>'}</tr>
+      </table>
+      ${entregue?`<p class="dica" style="margin-top:12px">Entregue em ${new Date(o.entregue).toLocaleString('pt-BR')} · pago via ${esc(o.pagamento)}.</p>`
+      :`<div class="add"><select id="addRef">${opcoes}</select><input id="addQtd" type="number" min="1" value="1" aria-label="Quantidade"><button class="btn sec" id="addBtn">Adicionar</button></div>`}
+      ${msgErro?`<p class="erro">${esc(msgErro)}</p>`:''}
+    </div>
+    ${entregue?'':`<div class="dlg-pe">
+      <button class="btn sec" id="voltar" ${idx===0?'disabled':''}>← Etapa anterior</button>
+      ${o.etapa==='pronto'
+        ?`<span style="display:flex;gap:8px"><select id="pag">${PAGAMENTOS.map(p=>`<option>${p}</option>`).join('')}</select><button class="btn acc" id="entregar" ${o.itens.length?'':'disabled'}>Receber ${brl(total(o))} e entregar</button></span>`
+        :`<button class="btn" id="avancar">Avançar para ${ETAPAS[idx+1].nome} →</button>`}
+    </div>`}`;
+  const d=$('#dlg');
+  d.querySelector('.fechar').onclick=()=>d.close();
+  d.querySelectorAll('[data-rem]').forEach(b=>b.onclick=()=>{o.itens.splice(+b.dataset.rem,1);salvarOS()});
+  const add=d.querySelector('#addBtn');
+  if(add)add.onclick=()=>{
+    const ref=d.querySelector('#addRef').value,qtd=Math.max(1,parseInt(d.querySelector('#addQtd').value)||1);
+    const a=achar(ref);const ja=o.itens.find(i=>i.ref===ref);
+    if(ja)ja.qtd+=qtd;else o.itens.push({ref,qtd,preco:a.preco});
+    msgErro='';salvarOS();
+  };
+  const v=d.querySelector('#voltar');if(v)v.onclick=()=>{o.etapa=ETAPAS[idx-1].id;msgErro='';salvarOS()};
+  const av=d.querySelector('#avancar');if(av)av.onclick=()=>{
+    if(o.etapa==='diagnostico'&&!o.itens.length){msgErro='Adicione ao menos um item ao orçamento antes de iniciar o serviço.';return desenharOS()}
+    o.etapa=ETAPAS[idx+1].id;msgErro='';salvarOS()};
+  const en=d.querySelector('#entregar');if(en)en.onclick=()=>{
+    const falta=o.itens.filter(i=>i.ref[0]==='p').map(i=>({i,p:db.pecas.find(p=>p.id===i.ref)})).filter(x=>x.p.estoque<x.i.qtd);
+    if(falta.length){msgErro='Estoque insuficiente: '+falta.map(x=>`${x.p.nome} (tem ${x.p.estoque}, precisa ${x.i.qtd})`).join('; ');return desenharOS()}
+    o.itens.filter(i=>i.ref[0]==='p').forEach(i=>db.pecas.find(p=>p.id===i.ref).estoque-=i.qtd);
+    o.etapa='entregue';o.entregue=Date.now();o.pagamento=d.querySelector('#pag').value;msgErro='';salvarOS();
+  };
+}
+function salvarOS(){save();desenharOS();render()}
+
+/* ---------- NOVA OS ---------- */
+function vNova(){
+  $('#app').innerHTML=`
+    <h1>Nova ordem de serviço</h1>
+    <p class="sub">O carro entra na coluna Recepção do painel.</p>
+    <form class="grade" id="fNova">
+      <label>Nome do cliente<input name="cliente" id="cliente" required maxlength="80"></label>
+      <label>Telefone<input name="tel" id="tel" inputmode="tel" maxlength="20" placeholder="(81) 90000-0000"></label>
+      <label>Placa<input name="placa" id="placaNova" required maxlength="8" class="mono" placeholder="ABC1D23" style="text-transform:uppercase"></label>
+      <label>Carro (modelo e ano)<input name="carro" id="carro" required maxlength="60" placeholder="Fiat Uno 2015"></label>
+      <label>Quilometragem<input name="km" id="km" type="number" min="0" class="mono"></label>
+      <span></span>
+      <label class="inteiro">O que o cliente relatou<textarea name="relato" id="relato" rows="3" maxlength="500"></textarea></label>
+      <div class="inteiro" id="erroNova"></div>
+      <div class="inteiro"><button class="btn">Abrir OS</button></div>
+    </form>`;
+  $('#fNova').onsubmit=e=>{
+    e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+    const placa=normPlaca(f.placa);
+    if(!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa)){$('#erroNova').innerHTML='<p class="erro">Placa inválida. Use o formato ABC1234 ou ABC1D23.</p>';return}
+    if(db.os.some(o=>o.placa===placa&&o.etapa!=='entregue')){$('#erroNova').innerHTML='<p class="erro">Este carro já tem uma OS aberta.</p>';return}
+    const os={n:db.seq++,cliente:f.cliente.trim(),tel:f.tel.trim(),placa,carro:f.carro.trim(),km:f.km?+f.km:null,relato:f.relato.trim(),etapa:'recepcao',aberta:Date.now(),itens:[]};
+    db.os.push(os);save();ir('painel');abrirOS(os.n);
+  };
+}
+
+/* ---------- PEÇAS E SERVIÇOS ---------- */
+function vEstoque(){
+  const reservado=id=>db.os.filter(o=>o.etapa!=='entregue').reduce((s,o)=>s+o.itens.filter(i=>i.ref===id).reduce((a,i)=>a+i.qtd,0),0);
+  $('#app').innerHTML=`
+    <h1>Peças e serviços</h1>
+    <p class="sub">Peça é o que sai do estoque. Serviço é a mão de obra. Os dois entram no orçamento da OS, e o estoque só baixa na entrega.</p>
+    <section><h3>Peças em estoque</h3>
+      <div style="overflow-x:auto"><table><tr><th>Peça</th><th>Categoria</th><th class="n">Preço</th><th class="n">Em estoque</th><th class="n">Reservado em OS</th><th class="n">Livre</th><th></th></tr>
+      ${db.pecas.map(p=>{const r=reservado(p.id),livre=p.estoque-r;return`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n mono">${brl(p.preco)}</td><td class="n mono">${p.estoque}</td><td class="n mono">${r||'—'}</td><td class="n mono ${livre<=1?'baixo':''}">${livre}</td><td class="n"><button class="btn sec" data-repor="${p.id}" style="padding:3px 10px">+5</button></td></tr>`}).join('')}
+      </table></div><p class="dica">Em laranja: uma unidade livre ou menos. Hora de repor.</p></section>
+    <section><h3>Serviços (mão de obra)</h3>
+      <table><tr><th>Serviço</th><th>Categoria</th><th class="n">Preço</th></tr>
+      ${db.servicos.map(s=>`<tr><td>${esc(s.nome)}</td><td>${esc(s.cat)}</td><td class="n mono">${brl(s.preco)}</td></tr>`).join('')}
+      </table></section>`;
+  $('#app').querySelectorAll('[data-repor]').forEach(b=>b.onclick=()=>{db.pecas.find(p=>p.id===b.dataset.repor).estoque+=5;save();render()});
+}
+
+/* ---------- VISÃO DO CLIENTE ---------- */
+let placaBusca='';
+function vCliente(){
+  const p=normPlaca(placaBusca);
+  const os=p?db.os.filter(o=>o.placa===p).sort((a,b)=>b.aberta-a.aberta)[0]:null;
+  const exemplos=db.os.filter(o=>o.etapa!=='entregue').slice(0,3).map(o=>`<button data-ex="${o.placa}">${o.placa}</button>`).join(', ');
+  let res='';
+  if(p&&!os)res='<p class="erro">Nenhum carro encontrado com essa placa.</p>';
+  if(os){
+    const idx=ETAPAS.findIndex(e=>e.id===os.etapa),entregue=os.etapa==='entregue';
+    const msg={recepcao:'Recebemos seu carro. Ele entra no diagnóstico em breve.',diagnostico:'Nossa equipe está avaliando o problema.',servico:'O serviço está em andamento.',pronto:'Seu carro está pronto. Pode vir buscar.',entregue:'Carro entregue. Obrigado pela confiança.'}[os.etapa];
+    res=`<div class="cartao" style="margin-top:18px">
+      <div class="dica">OS #${os.n} · <span class="mono">${esc(os.placa)}</span> · ${esc(os.carro)}</div>
+      <div class="etapas">${ETAPAS.map((e,i)=>`<span class="${entregue||i<idx?'feito':i===idx?'agora':''}">${e.nome}</span>`).join('')}<span class="${entregue?'agora':''}">Entregue</span></div>
+      <div class="${os.etapa==='pronto'?'pronto':''}">${msg}</div>
+      ${os.itens.length&&os.etapa!=='recepcao'?`<h3 style="margin-top:16px">Orçamento</h3><table>${os.itens.map(it=>{const a=achar(it.ref);return`<tr><td>${esc(a.nome)}${it.qtd>1?` <span class="dica">× ${it.qtd}</span>`:''}</td><td class="n mono">${brl(it.qtd*it.preco)}</td></tr>`}).join('')}<tr class="total"><td>Total</td><td class="n mono">${brl(total(os))}</td></tr></table>`:''}
+    </div>`;
+  }
+  $('#app').innerHTML=`
+    <h1>Acompanhe seu carro</h1>
+    <p class="sub">É o que o cliente vê ao abrir o link que a oficina manda pelo WhatsApp.</p>
+    <form class="cartao" id="fBusca" style="display:flex;gap:8px;align-items:flex-end">
+      <label style="flex:1">Placa do carro<input id="placa" class="mono" value="${esc(placaBusca)}" placeholder="ABC1D23" style="text-transform:uppercase" maxlength="8"></label>
+      <button class="btn">Consultar</button>
+    </form>
+    <p class="dica">Experimente: ${exemplos||'abra uma OS primeiro'}</p>
+    ${res}`;
+  $('#fBusca').onsubmit=e=>{e.preventDefault();placaBusca=$('#placa').value;render()};
+  $('#app').querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{placaBusca=b.dataset.ex;render()});
+}
+
+$('#dlg').addEventListener('close',()=>{osAberta=null});
+ir('painel');
+{const s=$('#splash'),rapido=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let foi=0;const sair=()=>{if(foi++)return;s.classList.add('sai');setTimeout(()=>s.remove(),500)};
+ s.onclick=sair;setTimeout(sair,rapido?300:2500)}
+</script>
+</body>
+</html>
