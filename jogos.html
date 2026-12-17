@@ -129,18 +129,23 @@
   <h3 style="margin-top:28px">Escolha o modo</h3>
   <p style="color:var(--mut);margin:6px 0 14px">A versão 1 (tabela), rodando aqui no navegador. Escolha um modo:</p>
   <div class="btns" style="margin-bottom:14px">
-    <button class="btn p" id="sk-treinada">Ver a IA treinada jogar</button>
-    <button class="btn" id="sk-zero">Ver aprendendo do zero</button>
+    <button class="btn p" id="sk-zero">Ver aprendendo do zero (ao vivo)</button>
+    <button class="btn" id="sk-treinada">Ver a IA treinada jogar</button>
     <button class="btn" id="sk-rapido">Velocidade: normal</button>
   </div>
   <canvas id="sk" width="640" height="480" style="width:100%;max-width:640px;background:#0f1520;border:1px solid var(--line);border-radius:12px;display:block"></canvas>
   <p id="sk-info" class="mono" style="color:var(--mut);margin-top:10px;font-size:.9rem">Clique em um dos botões acima.</p>
+  <div id="sk-graf-box" hidden style="max-width:640px;margin-top:16px">
+    <h3 style="font-size:1rem">Evolução do aprendizado</h3>
+    <p style="color:var(--mut);font-size:.85rem;margin:4px 0 8px">Cada ponto é uma partida. A linha é a média das últimas 20. No começo a IA joga ao acaso; com o tempo, a média sobe. Dica: use a velocidade turbo.</p>
+    <canvas id="sk-graf" width="640" height="200" style="width:100%;background:#0f1520;border:1px solid var(--line);border-radius:12px;display:block"></canvas>
+  </div>
 <script src="snake-qtable.js"></script>
 <script>
 (()=>{
 const B=20,W=640,H=480,cv=document.getElementById('sk'),cx=cv.getContext('2d'),info=document.getElementById('sk-info');
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]]; // direita, baixo, esquerda, cima (sentido horário)
-let cobra,dir,comida,pontos,frames,Q,eps,modo,jogos,recorde,timer=null,velocidades=[[80,'normal'],[25,'rápida'],[1,'turbo']],vi=0;
+let cobra,dir,comida,pontos,frames,Q,eps,modo,jogos,recorde,hist=[],timer=null,velocidades=[[80,'normal'],[25,'rápida'],[1,'turbo']],vi=0;
 const colide=(x,y)=>x<0||y<0||x>W-B||y>H-B||cobra.slice(1).some(c=>c[0]===x&&c[1]===y);
 function novaComida(){do{comida=[Math.floor(Math.random()*W/B)*B,Math.floor(Math.random()*H/B)*B]}while(cobra.some(c=>c[0]===comida[0]&&c[1]===comida[1]))}
 function reiniciar(){const x=W/2,y=H/2;cobra=[[x,y],[x-B,y],[x-2*B,y]];dir=0;pontos=0;frames=0;novaComida()}
@@ -161,7 +166,7 @@ function passo(){
   else if(h[0]===comida[0]&&h[1]===comida[1]){pontos++;r=10;novaComida()}
   else cobra.pop();
   if(modo==='zero'){const v=q(s)[a],alvo=fim?r:r+0.9*Math.max(...q(estado()));q(s)[a]=v+0.1*(alvo-v)}
-  if(fim){jogos++;recorde=Math.max(recorde,pontos);if(modo==='zero')eps=Math.max(0.01,eps*0.995);reiniciar()}
+  if(fim){jogos++;recorde=Math.max(recorde,pontos);hist.push(pontos);if(modo==='zero')eps=Math.max(0.01,eps*0.995);reiniciar()}
 }
 function desenhar(){
   cx.fillStyle='#0f1520';cx.fillRect(0,0,W,H);
@@ -171,9 +176,27 @@ function desenhar(){
     ?`Aprendendo do zero · partida ${jogos+1} · pontos ${pontos} · recorde ${recorde} · exploração ${(eps*100).toFixed(0)}% · estados conhecidos ${Object.keys(Q).length}`
     :`IA treinada (3.310 partidas de treino) · partida ${jogos+1} · pontos ${pontos} · recorde nesta sessão ${recorde}`;
 }
-function loop(){const n=vi===2?40:1;for(let i=0;i<n;i++)passo();desenhar()}
+const gv=document.getElementById('sk-graf'),gx=gv.getContext('2d');
+function grafico(){
+  const GW=gv.width,GH=gv.height,P=30;gx.fillStyle='#0f1520';gx.fillRect(0,0,GW,GH);
+  const n=hist.length,max=Math.max(10,...hist);
+  gx.strokeStyle='#233046';gx.fillStyle='#9aa8bd';gx.font='11px system-ui';gx.lineWidth=1;
+  for(let k=0;k<=2;k++){const v=Math.round(max*k/2),y=GH-P/2-(GH-P)*k/2;gx.beginPath();gx.moveTo(P,y);gx.lineTo(GW-8,y);gx.stroke();gx.fillText(v,4,y+4)}
+  if(!n){gx.fillText('Aguardando a primeira partida…',P+8,GH/2);return}
+  const X=i=>P+(GW-P-12)*(n<2?0:i/(n-1)),Y=v=>GH-P/2-(GH-P)*v/max;
+  gx.fillStyle='rgba(94,234,212,.35)';const passoP=Math.max(1,Math.floor(n/600));
+  for(let i=0;i<n;i+=passoP)gx.fillRect(X(i)-1,Y(hist[i])-1,2,2);
+  gx.strokeStyle='#5eead4';gx.lineWidth=2;gx.beginPath();let soma=0;
+  for(let i=0;i<n;i++){soma+=hist[i];if(i>=20)soma-=hist[i-20];const m=soma/Math.min(i+1,20);i?gx.lineTo(X(i),Y(m)):gx.moveTo(X(i),Y(m))}
+  gx.stroke();
+  const ult=hist.slice(-20),med=ult.reduce((a,b)=>a+b,0)/ult.length;
+  gx.fillStyle='#e6edf7';gx.font='12px system-ui';gx.fillText(`${n} partidas · média recente ${med.toFixed(1)} · recorde ${recorde}`,P+8,16);
+}
+let gt=0;
+function loop(){const n=vi===2?40:1;for(let i=0;i<n;i++)passo();desenhar();if(modo==='zero'&&++gt%5===0)grafico()}
+if(location.search.includes('aprender'))setTimeout(()=>{vi=2;document.getElementById('sk-rapido').textContent='Velocidade: turbo';iniciar('zero')},0);
 function iniciar(m){
-  modo=m;jogos=0;recorde=0;
+  modo=m;jogos=0;recorde=0;hist=[];document.getElementById('sk-graf-box').hidden=m!=='zero';
   if(m==='zero'){Q={};eps=1}else{Q=JSON.parse(JSON.stringify(window.SNAKE_Q));eps=0}
   reiniciar();clearInterval(timer);timer=setInterval(loop,velocidades[vi][0]);
 }
