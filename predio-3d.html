@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prédio Virtual 3D</title>
+<meta name="claude:search" content="Protótipo 3D em estilo low-poly da sede e da fábrica de uma confecção de jeans fictícia. A pessoa gira a câmera, dá zoom, alterna dia e noite e toca nos andares para ver o que acontece em cada departamento. Parece um diorama de jogo de construção de cidade.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--ink:#1E2233;--card:#ffffffee;--muted:#4A5068;--accent:#E07A2F;--navy:#1F2B4F}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:#CFE2F5}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="index.html" target="_top" style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#1f2a4d;color:#fff;border-radius:10px;padding:8px 14px;font:600 14px system-ui;text-decoration:none">← Voltar ao portfólio</a>
+<style>
+#bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:var(--navy);color:#fff;z-index:5}
+#bar h1{margin:0;font:700 18px/1.1 'Space Grotesk',sans-serif;letter-spacing:.4px}
+#bar small{display:block;font:12px Inter,sans-serif;color:#B9C6E0;letter-spacing:0}
+#bar .sp{flex:1}
+#bar button{min-height:44px;padding:0 14px;border:1px solid #ffffff40;border-radius:12px;background:#ffffff14;color:#fff;font-weight:600}
+#bar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
+#c{position:fixed;top:0;left:0;width:100%;height:100%;display:block;touch-action:none}
+.lb{position:fixed;left:0;top:0;transform:translate(-100%,-50%);background:var(--card);border-radius:12px;padding:6px 10px;box-shadow:0 3px 12px #1F2B4F33;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none;z-index:3}
+.lb b{display:block;font-size:13px}
+.lb.on{outline:2px solid var(--accent);background:#FFF4EA}
+.lb.on b,.lb.on span{color:#B85A1E}
+#info{position:fixed;left:14px;bottom:14px;max-width:min(360px,calc(100% - 28px));background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 4px 18px #1F2B4F33;z-index:4}
+#info h2{margin:0 0 4px;font-size:16px}
+#info p{margin:0;font-size:13.5px;color:var(--muted)}
+@media(max-width:640px){#hint{display:none}.lb{display:none!important}.lb.on{display:block!important}.lb.on{transform:translate(-50%,-140%)}#bar{padding:8px 12px;gap:8px}#bar button{min-height:44px;padding:0 12px}}
+#hint{position:fixed;right:14px;bottom:14px;font-size:12px;color:#1F2B4F;background:#ffffffcc;padding:6px 10px;border-radius:10px;z-index:4}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-weight:600;color:#1F2B4F;z-index:2}
+</style>
+<header id="bar">
+<div><h1>ÍNDIGO AGRESTE</h1><small>Prédio Virtual · protótipo 3D</small></div>
+<span class="sp"></span>
+<button id="bDia" aria-pressed="false">Noite</button>
+<button id="bGira" aria-pressed="true">Girar sozinho</button>
+</header>
+<div id="load">Montando o prédio…</div>
+<canvas id="c" aria-label="Cena 3D da sede e da fábrica; arraste para girar e toque num andar"></canvas>
+<section id="info"><h2>Toque num andar</h2><p>Arraste para girar, use dois dedos ou a roda do mouse para zoom. Dados de demonstração.</p></section>
+<div id="hint">Protótipo · low-poly</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();
+const sky=new THREE.Color('#CFE2F5'),night=new THREE.Color('#0F1630');
+S.background=sky.clone();
+S.fog=new THREE.Fog(S.background,90,170);
+const C=new THREE.PerspectiveCamera(40,1,0.5,400);
+C.position.set(-48,38,58);
+const O=new THREE.OrbitControls(C,cv);
+O.target.set(3,6,0);O.enableDamping=true;O.maxPolarAngle=1.35;O.minDistance=28;O.maxDistance=220;
+O.autoRotate=true;O.autoRotateSpeed=0.6;
+
+const hemi=new THREE.HemisphereLight('#ffffff','#9C8A6A',0.75);S.add(hemi);
+const sun=new THREE.DirectionalLight('#FFF1DC',0.95);
+sun.position.set(-30,50,25);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:140});
+S.add(sun);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,flatShading:true},o));
+function box(w,h,d,mat,x,y,z,sh=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;S.add(m);return m}
+
+/* terreno */
+box(70,3,46,M('#9C7A52'),4,-1.5,2,false);
+box(70,.2,46,M('#B9D68E'),4,.1,2,false);
+box(54,.25,30,M('#DDD7CC'),5,.2,-1,false);
+box(70,.3,6,M('#5E6470'),4,.25,19,false);
+for(let x=-28;x<38;x+=6)box(3,.32,.4,M('#F3EDE2'),x,.3,19,false);
+
+/* sede */
+const glass=M('#8FAED6',{roughness:.2,metalness:.3,emissive:'#22314f',emissiveIntensity:.25});
+const warm=M('#FFC27A',{roughness:.3,emissive:'#FF9A3C',emissiveIntensity:.35});
+const wall=M('#3E5190'),slab=M('#6377B5');
+const floors=[
+{n:'Térreo · Recepção',d:'2 lojistas no showroom agora.',t:'Recepção e showroom da coleção. Lojistas virtuais chegam por aqui.'},
+{n:'1º · Vendas e Marketing',d:'AO VIVO · 3 pedidos na hora',t:'Último pedido: Loja Sol Nascente, 120 calças, R$ 4.890. Agente de Marketing publicou o post da coleção de verão.'},
+{n:'2º · RH e Compras',d:'46 de 48 presentes',t:'RH remanejou um turno por atestado. Compras pediu reposição de denim.'},
+{n:'3º · Finanças e Jurídico',d:'saldo do dia R$ 31.200',t:'Boutique Mandacaru quitou boleto atrasado. Jurídico acompanha 1 cobrança.'},
+{n:'4º · Diretoria',d:'2 decisões esperando você',t:'Compras quer antecipar 2.000 m de denim por R$ 38.400, acima da alçada do diretor.'}
+];
+const FH=3.6,SX=-8,SZ=0,W=16,D=12;
+const pick=[];
+floors.forEach((f,i)=>{
+ const y=i*FH;
+ const core=box(W,FH,D,wall,SX,y+FH/2,SZ);core.userData.i=i;pick.push(core);
+ box(W+.4,.35,D+.4,slab,SX,y+FH,SZ);
+ const g=i===1?warm:glass;
+ if(i===0){box(5,2.4,.2,g,SX-4,1.4,SZ+D/2+.05);box(5,2.4,.2,g,SX+4.5,1.4,SZ+D/2+.05);box(2.6,2.6,.25,M('#2A3558'),SX,1.3,SZ+D/2+.06);box(6,.25,1.6,M('#E07A2F'),SX,2.9,SZ+D/2+.8)}
+ else{
+  for(let k=0;k<6;k++)box(1.9,2,.15,g,SX-6.2+k*2.5,y+1.9,SZ+D/2+.05,false);
+  for(let k=0;k<4;k++)box(.15,2,1.9,g,SX+W/2+.05,y+1.9,SZ-4.2+k*2.8,false);
+ }
+ f.y=y+FH/2;
+});
+box(W+.6,.6,D+.6,M('#57699F'),SX,5*FH+.3,SZ);
+box(3,1.4,2.4,M('#C9CFDC'),SX+4,5*FH+1.3,SZ-2);
+/* letreiro */
+const tc=document.createElement('canvas');tc.width=512;tc.height=128;
+const x=tc.getContext('2d');x.fillStyle='#E07A2F';x.fillRect(0,0,512,128);x.fillStyle='#fff';x.font='700 64px "Space Grotesk",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ÍNDIGO AGRESTE',256,68);
+const sign=new THREE.Mesh(new THREE.PlaneGeometry(13,3.25),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tc)}));
+sign.position.set(SX,5*FH+3.4,SZ+2);S.add(sign);
+box(.25,2,.25,M('#2A3558'),SX-5,5*FH+1.2,SZ+1.9);box(.25,2,.25,M('#2A3558'),SX+5,5*FH+1.2,SZ+1.9);
+
+/* galpão */
+const GX=15,GZ=-3;
+const gal=box(22,7,13,M('#9AA2B6'),GX,3.5,GZ);gal.userData.i=5;pick.push(gal);
+for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,13,3),M('#AFC6E6'));r.rotation.x=Math.PI/2;r.position.set(GX-8.2+k*5.4,7.6,GZ);r.castShadow=true;S.add(r)}
+for(let k=0;k<5;k++)box(2.6,1.6,.15,warm,GX-8+k*4,5,GZ+6.55,false);
+box(6,5,.2,M('#5B6378'),GX+6,2.5,GZ+6.55);
+box(7,.4,.8,M('#E07A2F'),GX+6,5.3,GZ+6.9);
+floors.push({n:'Fábrica',d:'1.240 peças em produção',t:'Lote 214 saiu do corte para a costura. Van voltou da facção com 300 peças.',y:8});
+
+/* árvores */
+const leaf=M('#5E9C4E'),leaf2=M('#7DB862'),trunk=M('#7A5B3A');
+[[-24,-12],[-26,4],[-22,12],[32,10],[34,-12],[-4,-16],[6,-17],[-14,14]].forEach(([a,b],n)=>{
+ box(.6,2.4,.6,trunk,a,1.4,b);
+ const t=new THREE.Mesh(new THREE.IcosahedronGeometry(2+(n%3)*.4,0),n%2?leaf:leaf2);t.position.set(a,4,b);t.castShadow=true;S.add(t);
+});
+/* rolos de tecido */
+[0,1,2].forEach(k=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,3,10),M(['#7A9CC6','#2B3A67','#3B4C80'][k]));c.rotation.z=Math.PI/2;c.position.set(26,.9+k*.0,6+k*1.6);c.castShadow=true;S.add(c)});
+
+/* caminhão */
+const truck=new THREE.Group();
+const tb=new THREE.Mesh(new THREE.BoxGeometry(6,3,2.6),M('#F3EDE2'));tb.position.set(0,2.1,0);tb.castShadow=true;truck.add(tb);
+const ts=new THREE.Mesh(new THREE.BoxGeometry(6.05,.5,2.65),M('#E07A2F'));ts.position.set(0,3.4,0);truck.add(ts);
+const cab=new THREE.Mesh(new THREE.BoxGeometry(2,2.2,2.6),M('#2B3A67'));cab.position.set(4,1.7,0);cab.castShadow=true;truck.add(cab);
+const wg=new THREE.CylinderGeometry(.55,.55,2.8,12),wm=M('#1E2233');
+[-2,1.5,4].forEach(p=>{const w=new THREE.Mesh(wg,wm);w.rotation.x=Math.PI/2;w.position.set(p,.6,0);truck.add(w)});
+truck.position.set(0,0,19);S.add(truck);
+
+/* pessoas: tronco, cabeça, cabelo, braços e pernas que balançam ao andar */
+const people=[];const cols=['#E07A2F','#2B3A67','#3C9D5D','#7A9CC6','#C8423B','#6E5AA8'];
+const skins=['#F1C9A0','#C68B5E','#7A5B3A','#5B3B26'],hairs=['#2A1E16','#5B3B26','#C9A46A','#1E2233'],pants=['#2B3A67','#3B4C80','#4A5068','#1F2B4F'];
+function limb(w,h,mat,x,y){const p=new THREE.Group();p.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),mat);m.position.y=-h/2;m.castShadow=true;p.add(m);return p}
+for(let k=0;k<12;k++){
+ const g=new THREE.Group(),shirt=M(cols[k%6]),skin=M(skins[k%4]),pant=M(pants[k%4]);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.7,.8,.4),shirt);torso.position.y=1.35;torso.castShadow=true;g.add(torso);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.46),skin);head.position.y=2.02;head.castShadow=true;g.add(head);
+ const hair=new THREE.Mesh(new THREE.BoxGeometry(.52,.16,.5),M(hairs[k%4]));hair.position.y=2.3;g.add(hair);
+ const aL=limb(.2,.72,shirt,-.46,1.72),aR=limb(.2,.72,shirt,.46,1.72);
+ const hL=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.18),skin);hL.position.y=-.8;aL.add(hL);
+ const hR=hL.clone();aR.add(hR);
+ const lL=limb(.26,.95,pant,-.17,.95),lR=limb(.26,.95,pant,.17,.95);
+ g.add(aL,aR,lL,lR);
+ g.userData={cx:k<6?SX:GX+2,cz:k<6?SZ+10:GZ+10,r:2+k%3,s:.25+.08*(k%4),p:k*1.3,aL,aR,lL,lR};
+ S.add(g);people.push(g);
+}
+
+/* etiquetas */
+const labels=floors.map((f,i)=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<b></b><span></span>';d.querySelector('b').textContent=f.n;d.querySelector('span').textContent=f.d;document.body.appendChild(d);return d});
+const anchor=i=>{const n=innerWidth<640;return i<5?new THREE.Vector3(n?SX:SX-W/2-.3,floors[i].y,SZ+D/2):new THREE.Vector3(n?GX:GX+11,8,GZ+6.5)};
+let sel=1;
+function select(i){sel=i;labels.forEach((l,k)=>l.classList.toggle('on',k===i));const f=floors[i];$('info').innerHTML='<h2></h2><p></p>';$('info').querySelector('h2').textContent=f.n;$('info').querySelector('p').textContent=f.t+' Dados de demonstração.'}
+select(1);
+
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+ mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,C);
+ const h=ray.intersectObjects(pick)[0];if(h)select(h.object.userData.i);
+});
+
+let isNight=false;
+$('bDia').onclick=()=>{isNight=!isNight;$('bDia').setAttribute('aria-pressed',isNight);$('bDia').textContent=isNight?'Dia':'Noite'};
+$('bGira').onclick=()=>{O.autoRotate=!O.autoRotate;$('bGira').setAttribute('aria-pressed',O.autoRotate)};
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){O.autoRotate=false;$('bGira').setAttribute('aria-pressed','false')}
+
+const dir=new THREE.Vector3(-50,32,58).normalize();let lastW=0;
+function size(){const w=innerWidth,h=innerHeight;const first=lastW!==w;lastW=w;R.setSize(w,h,false);C.aspect=w/h;C.fov=w<640?50:40;C.updateProjectionMatrix();const hf=Math.atan(Math.tan(C.fov*Math.PI/360)*C.aspect);const d=Math.max(80,34/Math.tan(hf));if(first)C.position.copy(O.target).addScaledVector(dir,d)}
+const ro=new ResizeObserver(size);ro.observe(document.body);size();
+
+const v=new THREE.Vector3();let mix=0,t0=performance.now();
+function loop(now){
+ const t=(now-t0)/1000;
+ mix+=((isNight?1:0)-mix)*.05;
+ S.background.copy(sky).lerp(night,mix);S.fog.color.copy(S.background);
+ sun.intensity=.95*(1-mix)+.08;hemi.intensity=.75*(1-mix)+.18;
+ glass.emissiveIntensity=.25+mix*1.1;warm.emissiveIntensity=.35+mix*1.6;
+ const tx=((t*4)%80)-34;truck.position.x=tx;
+ people.forEach(g=>{const u=g.userData,a=t*u.s+u.p,x=Math.cos(a)*u.r,z=Math.sin(a)*u.r*.6;g.position.set(u.cx+x,.2,u.cz+z);g.rotation.y=Math.atan2(-Math.sin(a)*u.r,Math.cos(a)*u.r*.6);const w=Math.sin(t*7+u.p)*.6;u.lL.rotation.x=w;u.lR.rotation.x=-w;u.aL.rotation.x=-w*.8;u.aR.rotation.x=w*.8;g.children[0].position.y=1.35+Math.abs(Math.cos(t*7+u.p))*.05});
+ O.update();R.render(S,C);
+ labels.forEach((l,i)=>{v.copy(anchor(i)).project(C);const vis=v.z<1;l.style.display=vis?'':'none';l.style.left=((v.x+1)/2*innerWidth-8)+'px';l.style.top=((1-v.y)/2*innerHeight)+'px'});
+ requestAnimationFrame(loop);
+}
+$('load').remove();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
