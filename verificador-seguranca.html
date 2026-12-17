@@ -54,33 +54,26 @@
     <p>Confere as proteções básicas que todo site deveria ter: HTTPS, cabeçalhos de segurança e cookies protegidos. Para cada item, explica em português o risco e como corrigir.</p>
     <p class="aviso">Verificação passiva: só lê a resposta que o site já entrega a qualquer visitante. Não testa invasão nem procura falhas. Use apenas em sites seus ou com autorização.</p>
 
-    <div class="acoes">
-      <button class="prim" id="bEx">Ver exemplo (site fictício)</button>
-      <button id="bBom">Exemplo bem configurado</button>
+    <div class="acoes" id="caixaUrl">
+      <input type="text" id="url" placeholder="Digite o endereço do site, ex.: seusite.com.br">
+      <button class="prim" id="bUrl">Verificar</button>
     </div>
-    <div class="acoes" id="caixaUrl" hidden>
-      <input type="text" id="url" placeholder="https://seusite.com.br">
-      <button class="prim" id="bUrl">Verificar endereço</button>
+    <div class="acoes"><span style="color:var(--mut);font-size:.88rem">Ou veja um exemplo:</span>
+      <button id="bEx">Site mal configurado</button>
+      <button id="bBom">Site bem configurado</button>
+      <span id="status"></span>
     </div>
-    <textarea id="cab" placeholder="Cole aqui os cabeçalhos da resposta do site…"></textarea>
-    <details><summary><b>Não sabe como pegar os cabeçalhos? Veja o passo a passo (1 minuto)</b></summary>
-      <ol style="margin:8px 0 0;padding-left:20px;line-height:1.9">
-        <li>Abra o site que quer verificar no <b>Google Chrome</b>.</li>
-        <li>Aperte a tecla <code>F12</code>. Abre um painel ao lado.</li>
-        <li>No alto desse painel, clique em <b>Network</b> (ou <b>Rede</b>).</li>
-        <li>Aperte <code>F5</code> para recarregar a página.</li>
-        <li>Clique na <b>primeira linha</b> da lista (tem o nome do site).</li>
-        <li>Desça até <b>Response Headers</b> (ou <b>Cabeçalhos de resposta</b>), selecione tudo com o mouse, copie e cole aqui.</li>
-      </ol>
+    <details><summary>Modo avançado: colar os cabeçalhos manualmente</summary>
+    <textarea id="cab" placeholder="Cole aqui os cabeçalhos da resposta do site…" style="margin-top:10px"></textarea>
+    <div class="acoes"><button id="bAn">Analisar cabeçalhos colados</button></div>
     </details>
-    <div class="acoes"><button class="prim" id="bAn">Analisar cabeçalhos colados</button><span id="status"></span></div>
   </section>
   <section id="res" hidden></section>
 </main>
 
 <script>
 // Endereço do intermediário (Cloudflare Worker). Vazio = só modo "colar cabeçalhos".
-const PROXY='';
+const PROXY='https://verificador-seguranca.verificador-worker.workers.dev';
 
 const EX_RUIM=`HTTP/1.1 200 OK
 Date: Thu, 17 Dec 2026 15:00:00 GMT
@@ -173,15 +166,17 @@ function mostrar(txt,url){
 document.getElementById('bEx').onclick=()=>{cab.value=EX_RUIM;mostrar(EX_RUIM,'http://exemplo-ficticio.com.br')};
 document.getElementById('bBom').onclick=()=>{cab.value=EX_BOM;mostrar(EX_BOM,'https://exemplo-seguro.com.br')};
 document.getElementById('bAn').onclick=()=>mostrar(cab.value,'');
-if(PROXY){
-  document.getElementById('caixaUrl').hidden=false;
-  document.getElementById('bUrl').onclick=async()=>{
+if(!PROXY)document.getElementById('caixaUrl').hidden=true;
+else{
+  const verificar=async()=>{
     let u=url.value.trim();if(!u)return;if(!/^https?:\/\//.test(u))u='https://'+u;
     document.getElementById('status').textContent='Consultando…';
     try{const r=await fetch(PROXY+'?url='+encodeURIComponent(u));const j=await r.json();
       if(j.erro)throw new Error(j.erro);cab.value=j.cabecalhos;mostrar(j.cabecalhos,j.url);}
     catch(e){document.getElementById('status').textContent='Não consegui consultar: '+e.message}
   };
+  document.getElementById('bUrl').onclick=verificar;
+  url.addEventListener('keydown',e=>{if(e.key==='Enter')verificar()});
 }
 if(location.search.includes('exemplo'))document.getElementById('bEx').click();
 </script>
