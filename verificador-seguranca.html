@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verificador de segurança de sites · Rafael Albuquerque</title>
+<meta name="description" content="Confere as proteções básicas de um site (HTTPS, cabeçalhos de segurança, cookies) e explica em português o que falta e como corrigir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0f17;--bg2:#111827;--card:#141c2b;--line:#233046;--txt:#e6edf7;--mut:#9aa8bd;--acc:#5eead4;--warn:#fbbf24;--risk:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.2;margin:0}
+  a{color:var(--acc)}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
+  header a{text-decoration:none;color:var(--txt);font-family:"Space Grotesk";font-weight:700}
+  header nav a{font-family:inherit;font-weight:400;color:var(--mut);margin-left:20px}
+  .topo{padding:40px 0 10px}
+  .topo h1{font-size:2rem}
+  .topo p{color:var(--mut);max-width:720px}
+  .aviso{font-size:.85rem;color:var(--mut);border-left:3px solid var(--acc);padding:6px 12px;background:var(--bg2);border-radius:0 8px 8px 0}
+  .acoes{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0;align-items:center}
+  button{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font:inherit;font-size:.92rem;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  .prim{background:var(--acc);color:#04201c;border-color:var(--acc);font-weight:600}
+  input[type=text]{flex:1;min-width:240px;background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font:inherit}
+  textarea{width:100%;min-height:170px;background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:14px;font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+  details{color:var(--mut);font-size:.88rem;margin:8px 0}
+  details code{background:var(--bg2);padding:1px 6px;border-radius:4px;color:var(--txt)}
+  #res{margin:28px 0 60px}
+  .nota{display:flex;gap:22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 24px;margin-bottom:18px}
+  .letra{font-family:"Space Grotesk";font-size:3.4rem;font-weight:700;width:90px;height:90px;border-radius:18px;display:grid;place-items:center;border:2px solid}
+  .nota p{margin:4px 0 0;color:var(--mut)}
+  .item{background:var(--card);border:1px solid var(--line);border-left:4px solid;border-radius:12px;padding:14px 18px;margin-bottom:10px}
+  .item.ok{border-left-color:var(--acc)} .item.m{border-left-color:var(--warn)} .item.r{border-left-color:var(--risk)}
+  .item h3{font-size:1rem;display:flex;justify-content:space-between;gap:10px}
+  .item h3 span{font-family:system-ui;font-size:.75rem;font-weight:600;padding:2px 10px;border-radius:999px;border:1px solid;white-space:nowrap;height:fit-content}
+  .ok h3 span{color:var(--acc)} .m h3 span{color:var(--warn)} .r h3 span{color:var(--risk)}
+  .item p{margin:6px 0 0;color:var(--mut);font-size:.9rem}
+  .item code{display:block;margin-top:8px;background:var(--bg2);padding:8px 10px;border-radius:8px;font-size:.8rem;color:var(--txt);overflow-x:auto;white-space:pre}
+  #status{color:var(--mut);font-size:.88rem}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html">← Rafael Albuquerque</a><nav><a href="index.html#projetos">Projetos</a><a href="exemplos.html">Exemplos</a><a href="jogos.html">Jogos</a></nav></div></header>
+
+<main class="wrap">
+  <section class="topo">
+    <h1>Verificador de segurança de sites</h1>
+    <p>Confere as proteções básicas que todo site deveria ter: HTTPS, cabeçalhos de segurança e cookies protegidos. Para cada item, explica em português o risco e como corrigir.</p>
+    <p class="aviso">Verificação passiva: só lê a resposta que o site já entrega a qualquer visitante. Não testa invasão nem procura falhas. Use apenas em sites seus ou com autorização.</p>
+
+    <div class="acoes">
+      <button class="prim" id="bEx">Ver exemplo (site fictício)</button>
+      <button id="bBom">Exemplo bem configurado</button>
+    </div>
+    <div class="acoes" id="caixaUrl" hidden>
+      <input type="text" id="url" placeholder="https://seusite.com.br">
+      <button class="prim" id="bUrl">Verificar endereço</button>
+    </div>
+    <textarea id="cab" placeholder="Cole aqui os cabeçalhos da resposta do site…"></textarea>
+    <details><summary>Como pegar os cabeçalhos de um site</summary>
+      <p>No Chrome: abra o site, aperte <code>F12</code> → aba <b>Network/Rede</b> → recarregue → clique na primeira linha → <b>Response Headers</b> → copie tudo.<br>
+      No terminal: <code>curl -sI https://seusite.com.br</code></p>
+    </details>
+    <div class="acoes"><button class="prim" id="bAn">Analisar cabeçalhos colados</button><span id="status"></span></div>
+  </section>
+  <section id="res" hidden></section>
+</main>
+
+<script>
+// Endereço do intermediário (Cloudflare Worker). Vazio = só modo "colar cabeçalhos".
+const PROXY='';
+
+const EX_RUIM=`HTTP/1.1 200 OK
+Date: Thu, 17 Dec 2026 15:00:00 GMT
+Content-Type: text/html; charset=UTF-8
+Server: Apache/2.4.41 (Ubuntu)
+X-Powered-By: PHP/7.4.3
+Set-Cookie: PHPSESSID=abc123; path=/
+Access-Control-Allow-Origin: *`;
+const EX_BOM=`HTTP/2 200
+content-type: text/html; charset=utf-8
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+content-security-policy: default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cross-origin-opener-policy: same-origin
+set-cookie: sessao=xyz; Path=/; Secure; HttpOnly; SameSite=Lax
+server: cloudflare`;
+
+function ler(txt){
+  const h={},cookies=[];let status='';
+  txt.replace(/\r/g,'').split('\n').forEach(l=>{
+    l=l.trim();if(!l)return;
+    if(/^HTTP\//i.test(l)){status=l;return}
+    const i=l.indexOf(':');if(i<1)return;
+    const k=l.slice(0,i).trim().toLowerCase(),v=l.slice(i+1).trim();
+    if(k==='set-cookie')cookies.push(v);else h[k]=h[k]?h[k]+', '+v:v;
+  });
+  return {h,cookies,status};
+}
+
+function avaliar({h,cookies},url){
+  const R=[];const add=(nivel,titulo,texto,corr,peso)=>R.push({nivel,titulo,texto,corr,peso});
+  // HTTPS
+  if(url){
+    if(url.startsWith('https://'))add('ok','HTTPS','O site usa conexão criptografada.','',0);
+    else add('r','Sem HTTPS','Tudo que o visitante digita (senhas, dados) trafega aberto e pode ser lido no caminho.','Ative um certificado gratuito (Let\'s Encrypt) ou use Cloudflare.',25);
+  }
+  const hsts=h['strict-transport-security'];
+  if(!hsts)add('r','Falta HSTS (Strict-Transport-Security)','Sem ele, o primeiro acesso pode ser desviado para a versão sem HTTPS (ataque de "rebaixamento").','Strict-Transport-Security: max-age=31536000; includeSubDomains',15);
+  else{const m=+(hsts.match(/max-age=(\d+)/i)||[])[1]||0;
+    m<15552000?add('m','HSTS com prazo curto',`max-age de ${Math.round(m/86400)} dias; o recomendado é pelo menos 6 meses.`,'Strict-Transport-Security: max-age=31536000; includeSubDomains',5)
+    :add('ok','HSTS ativo',`O navegador é obrigado a usar HTTPS por ${Math.round(m/86400)} dias.`,'',0);}
+  const csp=h['content-security-policy'];
+  if(!csp)add('r','Falta CSP (Content-Security-Policy)','É a principal defesa contra scripts maliciosos injetados na página (XSS).','Content-Security-Policy: default-src \'self\'; object-src \'none\'; frame-ancestors \'self\'',15);
+  else if(/unsafe-inline|unsafe-eval|\*/.test(csp)&&!/script-src[^;]*'nonce-/.test(csp))add('m','CSP permissiva','A política existe, mas libera "unsafe-inline", "unsafe-eval" ou "*", o que enfraquece a proteção.','Remova unsafe-inline/unsafe-eval e use nonces ou hashes nos scripts.',6);
+  else add('ok','CSP configurada','A página restringe de onde scripts e conteúdos podem vir.','',0);
+  const quadro=(csp&&/frame-ancestors/i.test(csp))||h['x-frame-options'];
+  quadro?add('ok','Proteção contra clickjacking','O site não pode ser embutido escondido em outra página.','',0)
+    :add('r','Falta proteção contra clickjacking','Outro site pode exibir o seu dentro de um quadro invisível e induzir cliques.','X-Frame-Options: DENY   (ou frame-ancestors na CSP)',10);
+  /nosniff/i.test(h['x-content-type-options']||'')?add('ok','X-Content-Type-Options','O navegador não "adivinha" o tipo dos arquivos.','',0)
+    :add('m','Falta X-Content-Type-Options','O navegador pode interpretar um arquivo enviado como script.','X-Content-Type-Options: nosniff',6);
+  h['referrer-policy']?add('ok','Referrer-Policy','O site controla o que vaza no endereço ao clicar em links externos.','',0)
+    :add('m','Falta Referrer-Policy','Endereços internos (às vezes com dados) podem vazar para outros sites.','Referrer-Policy: strict-origin-when-cross-origin',4);
+  h['permissions-policy']?add('ok','Permissions-Policy','Câmera, microfone e localização ficam bloqueados quando não são usados.','',0)
+    :add('m','Falta Permissions-Policy','Recursos como câmera e localização não estão restritos.','Permissions-Policy: camera=(), microphone=(), geolocation=()',3);
+  // vazamento de versão
+  const vaz=[h['server'],h['x-powered-by'],h['x-aspnet-version']].filter(v=>v&&/\d/.test(v));
+  vaz.length?add('m','Versão do servidor exposta',`O site informa: ${vaz.join(' · ')}. Isso ajuda quem procura falhas conhecidas daquela versão.`,'Oculte a versão (ex.: ServerTokens Prod no Apache; expose_php = Off no PHP).',6)
+    :add('ok','Versão do servidor oculta','O site não anuncia qual software e versão usa.','',0);
+  if(h['access-control-allow-origin']==='*')add('m','CORS aberto para qualquer site','Qualquer site pode ler as respostas. Só é aceitável em conteúdo totalmente público.','Access-Control-Allow-Origin: https://seu-dominio.com.br',4);
+  // cookies
+  cookies.forEach(c=>{
+    const nome=c.split('=')[0],falta=[];
+    if(!/;\s*secure/i.test(c))falta.push('Secure');if(!/;\s*httponly/i.test(c))falta.push('HttpOnly');if(!/;\s*samesite/i.test(c))falta.push('SameSite');
+    falta.length?add(falta.includes('HttpOnly')||falta.includes('Secure')?'r':'m',`Cookie "${nome}" desprotegido`,`Falta: ${falta.join(', ')}. Um cookie de sessão sem essas marcas pode ser roubado e usado para entrar como o usuário.`,`Set-Cookie: ${nome}=...; Secure; HttpOnly; SameSite=Lax`,falta.length*3)
+      :add('ok',`Cookie "${nome}" protegido`,'Tem Secure, HttpOnly e SameSite.','',0);
+  });
+  const perda=R.reduce((a,r)=>a+r.peso,0),pts=Math.max(0,100-perda);
+  const letra=pts>=90?'A':pts>=75?'B':pts>=60?'C':pts>=40?'D':'F';
+  return {R,pts,letra};
+}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mostrar(txt,url){
+  const d=ler(txt);
+  if(!Object.keys(d.h).length&&!d.cookies.length){document.getElementById('status').textContent='Não encontrei cabeçalhos no texto.';return}
+  const {R,pts,letra}=avaliar(d,url);
+  const cor=letra<='B'?'var(--acc)':letra==='C'?'var(--warn)':'var(--risk)';
+  const ordem={r:0,m:1,ok:2};R.sort((a,b)=>ordem[a.nivel]-ordem[b.nivel]);
+  const nR=R.filter(r=>r.nivel==='r').length,nM=R.filter(r=>r.nivel==='m').length,nO=R.filter(r=>r.nivel==='ok').length;
+  const el=document.getElementById('res');
+  el.innerHTML=`<div class="nota"><div class="letra" style="color:${cor};border-color:${cor}">${letra}</div>
+    <div><h2>${pts} de 100 pontos</h2><p>${nR} problema(s) importante(s) · ${nM} melhoria(s) · ${nO} item(ns) em ordem${url?' · '+esc(url):''}</p></div></div>`+
+    R.map(r=>`<div class="item ${r.nivel}"><h3>${esc(r.titulo)}<span>${r.nivel==='ok'?'em ordem':r.nivel==='r'?'importante':'melhoria'}</span></h3><p>${esc(r.texto)}</p>${r.corr?`<code>${esc(r.corr)}</code>`:''}</div>`).join('');
+  el.hidden=false;document.getElementById('status').textContent='';
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('bEx').onclick=()=>{cab.value=EX_RUIM;mostrar(EX_RUIM,'http://exemplo-ficticio.com.br')};
+document.getElementById('bBom').onclick=()=>{cab.value=EX_BOM;mostrar(EX_BOM,'https://exemplo-seguro.com.br')};
+document.getElementById('bAn').onclick=()=>mostrar(cab.value,'');
+if(PROXY){
+  document.getElementById('caixaUrl').hidden=false;
+  document.getElementById('bUrl').onclick=async()=>{
+    let u=url.value.trim();if(!u)return;if(!/^https?:\/\//.test(u))u='https://'+u;
+    document.getElementById('status').textContent='Consultando…';
+    try{const r=await fetch(PROXY+'?url='+encodeURIComponent(u));const j=await r.json();
+      if(j.erro)throw new Error(j.erro);cab.value=j.cabecalhos;mostrar(j.cabecalhos,j.url);}
+    catch(e){document.getElementById('status').textContent='Não consegui consultar: '+e.message}
+  };
+}
+if(location.search.includes('exemplo'))document.getElementById('bEx').click();
+</script>
+</body>
+</html>
