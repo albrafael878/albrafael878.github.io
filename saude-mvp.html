@@ -106,7 +106,7 @@ function avaliar(p,c){
 const badge=cat=>{const m={baixo:'b-low',intermediario:'b-mid',alto:'b-high','muito alto':'b-vhigh'};
   const t={baixo:'Baixo',intermediario:'Intermediário',alto:'Alto','muito alto':'Muito alto'};
   return `<span class="badge ${m[cat]||'b-na'}">${t[cat]||'Sem dados'}</span>`;};
-const ultimaConsulta=pid=>db.consultas.filter(c=>c.pid===pid).sort((a,b)=>b.data.localeCompare(a.data))[0];
+const ultimaConsulta=pid=>{pid=pid&&pid.id||pid;return db.consultas.filter(c=>c.pid===pid).sort((a,b)=>b.data.localeCompare(a.data))[0];}
 const consultasDe=pid=>db.consultas.filter(c=>c.pid===pid).sort((a,b)=>a.data.localeCompare(b.data));
 const ultimoCAC=pid=>consultasDe(pid).filter(c=>c.cac!==''&&c.cac!=null).pop();
 
@@ -342,5 +342,6 @@ function seed(){
 })();
 render();
 </script>
+<script>/* site: já abre com os dados de demonstração */if(db.pacientes.length<2)seed();</script>
 </body>
 </html>

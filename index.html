@@ -103,6 +103,14 @@
   .card.oculto{display:none}
   .tags{display:flex;flex-wrap:wrap;gap:8px}
   .tags span{font-size:.88rem;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+
+  .card .thumb{display:block;margin:-24px -24px 18px;border-radius:15px 15px 0 0;overflow:hidden;border-bottom:1px solid var(--line);background:#0f1520}
+  .card .thumb img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .3s}
+  .card:hover .thumb img{transform:scale(1.03)}
+  .card.dest{display:grid;grid-template-columns:1.1fr 1fr;column-gap:28px;align-items:center}
+  .card.dest .thumb{grid-row:1/span 6;margin:-24px 0 -24px -24px;border-radius:15px 0 0 15px;border-bottom:0;border-right:1px solid var(--line);height:calc(100% + 48px)}
+  .card.dest .thumb img{height:100%}
+  @media(max-width:760px){.card.dest{display:flex}.card.dest .thumb{margin:-24px -24px 18px;border-radius:15px 15px 0 0;height:auto}}
 </style>
 </head>
 <body>
@@ -132,7 +140,7 @@
   <div class="filtros"><button class="filtro on" data-f="todos">Todos</button><button class="filtro" data-f="auto">Automação e RPA</button><button class="filtro" data-f="sistemas">Desenvolvimento de sistemas</button><button class="filtro" data-f="sites">Sites</button><button class="filtro" data-f="ia">IA e visão computacional</button><button class="filtro" data-f="hardware">Hardware</button><button class="filtro" data-f="estudos">Estudos</button></div>
   <div class="grid">
     <article class="card dest" data-cat="auto">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/></svg></div>
+      <a class="thumb" href="exemplos.html#automacao"><img src="img/automacao.jpg" alt="Fluxo da automação de procedimentos, de 2–3 horas para 5 minutos" loading="lazy" width="800" height="450"></a>
       <div class="cat">Automação e RPA</div>
       <h3>Automação de procedimentos na segurança pública</h3>
       <div class="big"><s>2–3 h</s> 5 min</div>
@@ -140,15 +148,15 @@
       <div class="links"><a href="exemplos.html#automacao">Ler estudo de caso →</a></div>
     </article>
     <article class="card" data-cat="sites">
-      <a href="https://www.pzbarros.com.br" target="_blank" rel="noopener"><img src="print-barros.jpg" alt="Página inicial do site da Pizzaria e Comedoria Barros" loading="lazy" style="width:100%;border-radius:10px;border:1px solid var(--line);margin-bottom:14px;display:block"></a>
+      <a class="thumb" href="https://www.pzbarros.com.br" target="_blank" rel="noopener"><img src="img/barros.jpg" alt="Página inicial do e-commerce da Pizzaria e Comedoria Barros" loading="lazy" width="800" height="450"></a>
       <div class="cat">Sites</div>
       <h3>Pizzaria e Comedoria Barros</h3>
-      <div class="big">Site no ar, vendendo</div>
-      <p class="one">Cliente real: cardápio, pedido online com Mercado Pago, cupons e reservas.</p>
+      <div class="big">E-commerce próprio</div>
+      <p class="one">Cliente real com loja online própria: cardápio, carrinho, pagamento pelo Mercado Pago, cupons e reservas, sem depender de app de delivery.</p>
       <div class="links"><a href="https://www.pzbarros.com.br" target="_blank" rel="noopener">Ver o site →</a><a href="exemplos.html#barros">Como funciona</a></div>
     </article>
     <article class="card" data-cat="sistemas">
-      <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+      <a class="thumb" href="exemplos.html#ecossistema"><img src="img/ecossistema.jpg" alt="Módulos do Ecossistema Barros: salão, cozinha, bar, sucos, caixa, rota e painéis" loading="lazy" width="800" height="450"></a>
       <div class="cat">Desenvolvimento de sistemas</div>
       <h3>Ecossistema Barros: sistema da operação</h3>
       <div class="big">8 estações · 900+ versões</div>
@@ -156,7 +164,7 @@
       <div class="links"><a href="exemplos.html#ecossistema">Como funciona</a></div>
     </article>
     <article class="card" data-cat="sistemas">
-      <a href="predio-3d.html"><img src="print-predio.jpg" alt="Prédio Virtual: empresa fictícia vista como prédio, com andares e painel ao vivo" loading="lazy" style="width:100%;border-radius:10px;border:1px solid var(--line);margin-bottom:14px;display:block"></a>
+      <a class="thumb" href="predio-3d.html"><img src="img/predio.jpg" alt="Prédio Virtual: empresa fictícia vista como prédio, com painel ao vivo" loading="lazy" width="800" height="450"></a>
       <div class="cat">Desenvolvimento de sistemas</div>
       <h3>Prédio Virtual: empresa gerida por IA</h3>
       <div class="big">Em desenvolvimento</div>
@@ -164,7 +172,7 @@
       <div class="links"><a href="predio-3d.html">Ver protótipo 3D →</a><a href="exemplos.html#predio">Como funciona</a></div>
     </article>
     <article class="card" data-cat="sistemas">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg></div>
+      <a class="thumb" href="saude-mvp.html"><img src="img/saude.jpg" alt="Painel do MVP de saúde com gráficos de risco e escore de cálcio (dados fictícios)" loading="lazy" width="800" height="450"></a>
       <div class="cat">Desenvolvimento de sistemas</div>
       <h3>Saúde pública: risco cardiovascular</h3>
       <div class="big">MVP para município</div>
@@ -172,7 +180,7 @@
       <div class="links"><a href="saude-mvp.html">Testar →</a><a href="exemplos.html#saude">Como funciona</a></div>
     </article>
     <article class="card" data-cat="ia">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <a class="thumb" href="jogos.html#contador"><img src="img/contador.jpg" alt="Rua com faixa de pedestres usada no vídeo de exemplo do contador" loading="lazy" width="800" height="450"></a>
       <div class="cat">IA e visão computacional</div>
       <h3>Contador de pessoas e veículos</h3>
       <div class="big">Tempo real</div>
@@ -180,7 +188,7 @@
       <div class="links"><a href="jogos.html#contador">Testar →</a><a href="exemplos.html#contador">Como funciona</a></div>
     </article>
     <article class="card" data-cat="auto">
-      <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div>
+      <a class="thumb" href="exemplos.html#reels"><img src="img/reels.jpg" alt="Fluxo da Fábrica de Reels: roteiro, cenas, narração, legenda, aprovação e Instagram" loading="lazy" width="800" height="450"></a>
       <div class="cat">Automação e RPA</div>
       <h3>Fábrica de Reels</h3>
       <div class="big">Roteiro → vídeo</div>
@@ -188,7 +196,7 @@
       <div class="links"><a href="exemplos.html#reels">Como funciona</a></div>
     </article>
     <article class="card" data-cat="sistemas">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+      <a class="thumb" href="exemplos.html#gestao"><img src="img/bot.jpg" alt="Conversa com o bot de gestão no Telegram (valores ilustrativos)" loading="lazy" width="800" height="450"></a>
       <div class="cat">Desenvolvimento de sistemas</div>
       <h3>Bot de gestão para microempresa</h3>
       <div class="big">Custo zero</div>
@@ -196,7 +204,7 @@
       <div class="links"><a href="exemplos.html#gestao">Como funciona</a></div>
     </article>
     <article class="card" data-cat="ia">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 18h10a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h10"/><circle cx="18" cy="6" r="1"/></svg></div>
+      <a class="thumb" href="jogos.html#snake"><img src="img/snake.jpg" alt="Snake controlado pela IA durante o teste" loading="lazy" width="800" height="450"></a>
       <div class="cat">IA e visão computacional</div>
       <h3>Snake que aprende sozinho</h3>
       <div class="big">27 → 116 pontos</div>
@@ -204,7 +212,7 @@
       <div class="links"><a href="jogos.html#snake">Jogar →</a><a href="exemplos.html#snake">Como funciona</a></div>
     </article>
     <article class="card" data-cat="ia">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 16l2-5h14l2 5zM7 11l2-4h6l2 4"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+      <a class="thumb" href="jogos.html#corrida"><img src="img/carro.jpg" alt="Pista do carro autônomo com cones e pneus" loading="lazy" width="800" height="450"></a>
       <div class="cat">IA e visão computacional</div>
       <h3>Carro de corrida autônomo</h3>
       <div class="big">3 voltas sozinho</div>
@@ -212,7 +220,7 @@
       <div class="links"><a href="jogos.html#corrida">Jogar →</a><a href="exemplos.html#corrida">Como funciona</a></div>
     </article>
     <article class="card" data-cat="ia">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.6-1.5L8 15"/></svg></div>
+      <a class="thumb" href="jogos.html#bateria"><img src="img/bateria.jpg" alt="Tela da Bateria no Ar com pratos e tambores" loading="lazy" width="800" height="450"></a>
       <div class="cat">IA e visão computacional</div>
       <h3>Bateria no Ar e Mão Mouse</h3>
       <div class="big">21 pontos da mão</div>
@@ -220,7 +228,7 @@
       <div class="links"><a href="jogos.html#bateria">Tocar →</a><a href="exemplos.html#visao">Como funciona</a></div>
     </article>
     <article class="card" data-cat="hardware">
-      <div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15 11.5h.01M18 13.5h.01"/></svg></div>
+      <a class="thumb" href="jogos.html#controle-magico"><img src="img/esp.jpg" alt="Jogos do Controle Mágico: menu, Foguete, recorde e Pula-pula" loading="lazy" width="800" height="450"></a>
       <div class="cat">Hardware</div>
       <h3>Controle Mágico (ESP32)</h3>
       <div class="big">3 jogos</div>
@@ -228,7 +236,7 @@
       <div class="links"><a href="jogos.html#controle-magico">Jogar →</a><a href="exemplos.html#controle-magico">Como funciona</a></div>
     </article>
     <article class="card" data-cat="estudos">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z"/></svg></div>
+      <a class="thumb" href="exemplos.html#livro"><img src="img/livro.jpg" alt="Primeira página do livro Aprendendo a Criar IA" loading="lazy" width="800" height="450"></a>
       <div class="cat">Estudos</div>
       <h3>Livro: Aprendendo a Criar IA</h3>
       <div class="big">Teoria + prática</div>
@@ -236,7 +244,7 @@
       <div class="links"><a href="exemplos.html#livro">Como funciona</a></div>
     </article>
     <article class="card" data-cat="estudos">
-      <div class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
+      <a class="thumb" href="exemplos.html#nand2tetris"><img src="img/nand.jpg" alt="Da porta NAND ao computador completo" loading="lazy" width="800" height="450"></a>
       <div class="cat">Estudos</div>
       <h3>Nand2Tetris</h3>
       <div class="big">Da porta lógica ao SO</div>
