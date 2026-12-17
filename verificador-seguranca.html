@@ -147,6 +147,12 @@ function avaliar({h,cookies},url){
   return {R,pts,letra};
 }
 
+function resumo(l,r,m){
+  if(!r&&!m)return 'Excelente: o site tem todas as proteções básicas conferidas.';
+  if(!r)return `O site está bem protegido. Há ${m} ajuste(s) simples que deixam ele ainda mais seguro.`;
+  if(l<='C')return `O site funciona, mas faltam ${r} proteção(ões) importante(s). A maioria se resolve com poucas linhas de configuração.`;
+  return `O site está desprotegido em pontos importantes (${r}). Vale corrigir logo: cada item abaixo mostra o que fazer.`;
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function mostrar(txt,url){
   const d=ler(txt);
@@ -157,7 +163,7 @@ function mostrar(txt,url){
   const nR=R.filter(r=>r.nivel==='r').length,nM=R.filter(r=>r.nivel==='m').length,nO=R.filter(r=>r.nivel==='ok').length;
   const el=document.getElementById('res');
   el.innerHTML=`<div class="nota"><div class="letra" style="color:${cor};border-color:${cor}">${letra}</div>
-    <div><h2>${pts} de 100 pontos</h2><p>${nR} problema(s) importante(s) · ${nM} melhoria(s) · ${nO} item(ns) em ordem${url?' · '+esc(url):''}</p></div></div>`+
+    <div><h2>${pts} de 100 pontos</h2><p style="color:var(--txt);font-size:1.02rem">${resumo(letra,nR,nM)}</p><p>${nR} problema(s) importante(s) · ${nM} melhoria(s) · ${nO} item(ns) em ordem${url?' · '+esc(url):''}</p></div></div>`+
     R.map(r=>`<div class="item ${r.nivel}"><h3>${esc(r.titulo)}<span>${r.nivel==='ok'?'em ordem':r.nivel==='r'?'importante':'melhoria'}</span></h3><p>${esc(r.texto)}</p>${r.corr?`<code>${esc(r.corr)}</code>`:''}</div>`).join('');
   el.hidden=false;document.getElementById('status').textContent='';
   el.scrollIntoView({behavior:'smooth'});
@@ -170,9 +176,12 @@ if(!PROXY)document.getElementById('caixaUrl').hidden=true;
 else{
   const verificar=async()=>{
     let u=url.value.trim();if(!u)return;if(!/^https?:\/\//.test(u))u='https://'+u;
+    try{const hn=new URL(u).hostname;if(!/\.[a-z]{2,}$/i.test(hn))throw 0}catch{document.getElementById('status').textContent='Endereço incompleto. Exemplo: seusite.com.br';return}
     document.getElementById('status').textContent='Consultando…';
     try{const r=await fetch(PROXY+'?url='+encodeURIComponent(u));const j=await r.json();
-      if(j.erro)throw new Error(j.erro);cab.value=j.cabecalhos;mostrar(j.cabecalhos,j.url);}
+      if(j.erro)throw new Error(j.erro);
+      const st=+((j.cabecalhos.match(/^HTTP\/\S+\s+(\d+)/)||[])[1]||0);
+      if(st>=400){document.getElementById('status').textContent=`O endereço ${u} não respondeu como um site (erro ${st}). Confira se foi digitado certo.`;return}cab.value=j.cabecalhos;mostrar(j.cabecalhos,j.url);}
     catch(e){document.getElementById('status').textContent='Não consegui consultar: '+e.message}
   };
   document.getElementById('bUrl').onclick=verificar;
