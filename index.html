@@ -99,13 +99,15 @@
   .card .cat{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:6px}
   .card .big{font-family:"Space Grotesk",system-ui,sans-serif;font-size:1.5rem;font-weight:700;color:var(--acc);line-height:1.2;margin:4px 0 6px}
   .card .big s{color:var(--mut);font-size:1rem;margin-right:6px}
-  .card .one{color:var(--mut);font-size:.94rem;margin-bottom:16px}
+  .card .one{color:var(--mut);font-size:.94rem;margin-bottom:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .card.oculto{display:none}
   .tags{display:flex;flex-wrap:wrap;gap:8px}
   .tags span{font-size:.88rem;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
 
   .card .thumb{display:block;margin:-24px -24px 18px;border-radius:15px 15px 0 0;overflow:hidden;border-bottom:1px solid var(--line);background:#0f1520}
   .card .thumb img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .3s}
+  .card .thumb img[src$="predio.jpg"],.card .thumb img[src$="saude.jpg"]{filter:brightness(.78) saturate(.9)}
+  .card:hover .thumb img[src$="predio.jpg"],.card:hover .thumb img[src$="saude.jpg"]{filter:none}
   .card:hover .thumb img{transform:scale(1.03)}
   .card.dest{display:grid;grid-template-columns:1.1fr 1fr;column-gap:28px;align-items:center}
   .card.dest .thumb{grid-row:1/span 6;margin:-24px 0 -24px -24px;border-radius:15px 0 0 15px;border-bottom:0;border-right:1px solid var(--line);height:calc(100% + 48px)}
