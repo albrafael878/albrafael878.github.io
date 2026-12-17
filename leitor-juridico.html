@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leitor jurídico · Rafael Albuquerque</title>
+<meta name="description" content="Demonstração: envie um contrato e veja partes, prazos, valores, leis citadas e cláusulas de risco destacados automaticamente.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0f17;--bg2:#111827;--card:#141c2b;--line:#233046;--txt:#e6edf7;--mut:#9aa8bd;--acc:#5eead4;--warn:#fbbf24;--risk:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.2;margin:0}
+  a{color:var(--acc)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
+  header a{text-decoration:none;color:var(--txt);font-family:"Space Grotesk";font-weight:700}
+  header nav a{font-family:inherit;font-weight:400;color:var(--mut);margin-left:20px}
+  .topo{padding:40px 0 24px}
+  .topo h1{font-size:2rem}
+  .topo p{color:var(--mut);max-width:720px}
+  .aviso{font-size:.85rem;color:var(--mut);border-left:3px solid var(--acc);padding:6px 12px;background:var(--bg2);border-radius:0 8px 8px 0}
+  .acoes{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+  button,.btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font:inherit;font-size:.92rem;cursor:pointer}
+  button:hover,.btn:hover{border-color:var(--acc)}
+  .prim{background:var(--acc);color:#04201c;border-color:var(--acc);font-weight:600}
+  input[type=file]{display:none}
+  textarea{width:100%;min-height:220px;background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+  .grade{display:grid;grid-template-columns:340px 1fr;gap:24px;margin:28px 0 60px}
+  @media(max-width:860px){.grade{grid-template-columns:1fr}}
+  .painel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .painel h3{font-size:1rem;margin-bottom:10px;display:flex;justify-content:space-between}
+  .painel h3 small{color:var(--mut);font-weight:400;font-family:system-ui}
+  .painel ul{margin:0;padding:0;list-style:none}
+  .painel li{padding:7px 0;border-top:1px solid var(--line);font-size:.9rem;cursor:pointer}
+  .painel li:first-child{border-top:0}
+  .painel li:hover{color:var(--acc)}
+  .painel li .q{color:var(--mut);font-size:.8rem;display:block}
+  .vazio{color:var(--mut);font-size:.88rem}
+  .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .nums div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .nums b{display:block;font-family:"Space Grotesk";font-size:1.5rem;color:var(--acc)}
+  .nums span{font-size:.75rem;color:var(--mut)}
+  .doc{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:24px;white-space:pre-wrap;font-size:.95rem;line-height:1.75;max-height:80vh;overflow:auto}
+  mark{background:none;color:inherit;border-bottom:2px solid;padding:0 1px;border-radius:2px}
+  mark.parte{border-color:var(--acc);background:rgba(94,234,212,.08)}
+  mark.prazo,mark.data{border-color:var(--warn);background:rgba(251,191,36,.08)}
+  mark.valor{border-color:#a5b4fc;background:rgba(165,180,252,.08)}
+  mark.lei{border-color:var(--mut)}
+  mark.risco{border-color:var(--risk);background:rgba(248,113,113,.1)}
+  mark.foco{outline:2px solid var(--acc);outline-offset:2px}
+  .leg{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--mut);margin-bottom:10px}
+  .leg i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
+  .nivel{font-size:.72rem;padding:1px 8px;border-radius:999px;border:1px solid var(--risk);color:var(--risk);margin-left:6px}
+  .nivel.m{border-color:var(--warn);color:var(--warn)}
+  #status{color:var(--mut);font-size:.88rem}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html">← Rafael Albuquerque</a><nav><a href="index.html#projetos">Projetos</a><a href="exemplos.html">Exemplos</a><a href="jogos.html">Jogos</a></nav></div></header>
+
+<main class="wrap">
+  <section class="topo">
+    <h1>Leitor jurídico</h1>
+    <p>Cole um contrato ou envie um PDF. O leitor encontra as partes, os prazos, os valores, as leis citadas e as cláusulas que merecem atenção, e marca cada ponto no texto.</p>
+    <p class="aviso">Tudo roda no seu navegador: o documento não é enviado para nenhum servidor. Esta é a versão 1, feita com regras; a próxima terá resumo por IA. Ferramenta de apoio à leitura, não substitui a análise de um profissional.</p>
+    <div class="acoes">
+      <button class="prim" id="bExemplo">Usar contrato de exemplo</button>
+      <label class="btn" for="arq">Enviar PDF ou .txt</label><input type="file" id="arq" accept=".pdf,.txt">
+      <button id="bAnalisar">Analisar texto colado</button>
+      <span id="status"></span>
+    </div>
+    <textarea id="entrada" placeholder="Cole aqui o texto do contrato…"></textarea>
+  </section>
+
+  <section class="grade" id="resultado" hidden>
+    <aside>
+      <div class="nums">
+        <div><b id="nPartes">0</b><span>partes</span></div>
+        <div><b id="nPrazos">0</b><span>prazos</span></div>
+        <div><b id="nValores">0</b><span>valores</span></div>
+        <div><b id="nRiscos">0</b><span>alertas</span></div>
+      </div>
+      <div class="painel"><h3>Cláusulas de atenção <small>clique para ver</small></h3><ul id="lRiscos"></ul></div>
+      <div class="painel"><h3>Partes</h3><ul id="lPartes"></ul></div>
+      <div class="painel"><h3>Prazos e datas</h3><ul id="lPrazos"></ul></div>
+      <div class="painel"><h3>Valores</h3><ul id="lValores"></ul></div>
+      <div class="painel"><h3>Leis citadas</h3><ul id="lLeis"></ul></div>
+    </aside>
+    <div>
+      <div class="leg">
+        <span><i style="background:var(--acc)"></i>parte</span><span><i style="background:var(--warn)"></i>prazo/data</span>
+        <span><i style="background:#a5b4fc"></i>valor</span><span><i style="background:var(--mut)"></i>lei</span><span><i style="background:var(--risk)"></i>atenção</span>
+      </div>
+      <div class="doc" id="doc"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const EXEMPLO=`CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE TECNOLOGIA
+
+CONTRATANTE: Empresa Exemplo Comércio Ltda., inscrita no CNPJ sob o nº 00.000.000/0001-00, com sede na Rua Fictícia, 100, Recife/PE.
+CONTRATADA: Soluções Demonstração Tecnologia ME, inscrita no CNPJ sob o nº 11.111.111/0001-11.
+
+As partes acima identificadas celebram o presente contrato, regido pelo Código Civil (Lei nº 10.406/2002) e pela Lei nº 13.709/2018 (LGPD), nas seguintes condições:
+
+CLÁUSULA 1ª – DO OBJETO
+A CONTRATADA prestará serviços de desenvolvimento e manutenção de sistema de gestão de pedidos.
+
+CLÁUSULA 2ª – DO PREÇO E DO PAGAMENTO
+Pelos serviços, a CONTRATANTE pagará o valor mensal de R$ 4.500,00 (quatro mil e quinhentos reais), até o dia 10 de cada mês. A implantação inicial terá o custo único de R$ 12.000,00.
+Parágrafo único. O atraso no pagamento implicará multa de 2% e juros de mora de 1% ao mês, nos termos do art. 406 do Código Civil.
+
+CLÁUSULA 3ª – DO PRAZO
+O presente contrato vigorará por 12 (doze) meses, a contar de 01/02/2027, sendo renovado automaticamente por igual período, salvo manifestação em contrário com antecedência mínima de 60 (sessenta) dias.
+
+CLÁUSULA 4ª – DO REAJUSTE
+Os valores serão reajustados anualmente pelo IPCA.
+
+CLÁUSULA 5ª – DA RESCISÃO
+Qualquer das partes poderá rescindir o contrato mediante aviso prévio de 30 (trinta) dias. A rescisão antecipada pela CONTRATANTE implicará multa rescisória equivalente a 3 (três) mensalidades.
+
+CLÁUSULA 6ª – DA EXCLUSIVIDADE
+Durante a vigência, a CONTRATANTE não poderá contratar outra empresa para serviços de mesmo objeto.
+
+CLÁUSULA 7ª – DA RESPONSABILIDADE
+A CONTRATADA não se responsabiliza por lucros cessantes, e sua responsabilidade fica limitada ao valor de uma mensalidade.
+
+CLÁUSULA 8ª – DA CONFIDENCIALIDADE E DOS DADOS PESSOAIS
+As partes manterão sigilo sobre as informações trocadas, inclusive por 2 (dois) anos após o término, e tratarão dados pessoais conforme a LGPD.
+
+CLÁUSULA 9ª – DO FORO
+Fica eleito o foro da Comarca de São Paulo/SP, com renúncia a qualquer outro, por mais privilegiado que seja.
+
+Recife, 15 de janeiro de 2027.`;
+
+const RISCOS=[
+ {re:/multa[^.;\n]{0,80}/gi,t:'Multa',n:'a'},
+ {re:/juros[^.;\n]{0,60}/gi,t:'Juros',n:'m'},
+ {re:/renova(?:do|ção|da)? automaticamente[^.;\n]{0,60}/gi,t:'Renovação automática',n:'a'},
+ {re:/rescis[ãa]o[^.;\n]{0,80}/gi,t:'Rescisão',n:'m'},
+ {re:/exclusividade|n[ãa]o poder[áa] contratar[^.;\n]{0,60}/gi,t:'Exclusividade',n:'a'},
+ {re:/n[ãa]o se responsabiliza[^.;\n]{0,80}|responsabilidade fica limitada[^.;\n]{0,60}/gi,t:'Limita a responsabilidade',n:'a'},
+ {re:/ren[úu]ncia[^.;\n]{0,60}/gi,t:'Renúncia de direito',n:'a'},
+ {re:/foro d[aoe][^.;\n]{0,60}/gi,t:'Foro (onde se processa)',n:'m'},
+ {re:/reajust[a-z]*[^.;\n]{0,60}/gi,t:'Reajuste',n:'m'},
+ {re:/sigilo|confidencialidade/gi,t:'Confidencialidade',n:'m'},
+ {re:/irrevog[áa]vel|irretrat[áa]vel/gi,t:'Irrevogável',n:'a'},
+ {re:/penalidade[^.;\n]{0,60}|cl[áa]usula penal/gi,t:'Penalidade',n:'a'},
+];
+const TIPOS={
+ parte:/\b(CONTRATANTE|CONTRATAD[AO]|LOCADOR[A]?|LOCAT[ÁA]RI[AO]|VENDEDOR[A]?|COMPRADOR[A]?|OUTORGANTE|OUTORGAD[AO]|FIADOR[A]?)\s*:\s*[^,\n]+/g,
+ prazo:/\b\d+\s*(?:\([a-zà-ú\s]+\)\s*)?(?:dias|meses|anos|horas)(?:\s+(?:úteis|corridos))?/gi,
+ data:/\b\d{1,2}\/\d{1,2}\/\d{4}\b|\b\d{1,2}º?\s+de\s+(?:janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+\d{4}/gi,
+ valor:/R\$\s?\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\b\d+(?:,\d+)?\s?%/g,
+ lei:/\bLei\s+(?:Complementar\s+)?n?º?\s?[\d.]+\/\d{2,4}|\bart(?:igo|\.)\s*\d+[ºo]?(?:[^.;\n]{0,25}?(?:Código\s+\w+|CF|CLT|CDC))?|\b(?:LGPD|CDC|CLT|Código Civil|Código de Defesa do Consumidor|Constituição Federal)\b/gi,
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function contexto(txt,i){
+  const ini=Math.max(txt.lastIndexOf('\n',i)+1,txt.lastIndexOf('. ',i)+2,i-90);
+  const quebra=txt.indexOf('\n',i);const fim=Math.min(quebra<0?txt.length:quebra,i+120);
+  return txt.slice(ini,fim).trim();
+}
+function clausula(txt,i){const m=[...txt.slice(0,i).matchAll(/CL[ÁA]USULA\s+\d+[ªa]?/gi)].pop();return m?m[0]:'';}
+
+function analisar(txt){
+  txt=txt.replace(/\r/g,'');
+  const achados=[];
+  for(const [tipo,re] of Object.entries(TIPOS)) for(const m of txt.matchAll(re)) achados.push({tipo,i:m.index,f:m.index+m[0].length,s:m[0].trim()});
+  for(const r of RISCOS) for(const m of txt.matchAll(r.re)) achados.push({tipo:'risco',i:m.index,f:m.index+m[0].length,s:m[0].trim(),t:r.t,n:r.n});
+  // remove sobreposições: risco tem prioridade, depois o trecho mais longo
+  const pri={risco:0,parte:1,lei:2,valor:3,data:4,prazo:5};
+  achados.sort((a,b)=>pri[a.tipo]-pri[b.tipo]||(b.f-b.i)-(a.f-a.i));
+  const usados=[];const fin=[];
+  for(const a of achados){
+    if(a.tipo!=='risco'&&usados.some(u=>a.i<u.f&&a.f>u.i))continue;
+    if(a.tipo==='risco'&&fin.some(u=>u.tipo==='risco'&&a.i<u.f&&a.f>u.i))continue;
+    fin.push(a);if(a.tipo!=='risco')usados.push(a);
+  }
+  // riscos só marcam texto que não colide com outras marcas; os demais ficam dentro
+  fin.sort((a,b)=>a.i-b.i||(b.f-b.i)-(a.f-a.i));
+  return {txt,achados:fin};
+}
+
+function render({txt,achados}){
+  // monta HTML com marcas aninhadas simples (risco por fora)
+  let html='',pos=0,id=0;const abertos=[];
+  const eventos=[];
+  achados.forEach(a=>{a.id='m'+(id++);eventos.push({p:a.i,ab:1,a},{p:a.f,ab:0,a});});
+  eventos.sort((x,y)=>x.p-y.p||x.ab-y.ab||(x.ab?(y.a.f-x.a.f):0));
+  for(const e of eventos){
+    html+=esc(txt.slice(pos,e.p));pos=e.p;
+    if(e.ab){html+=`<mark class="${e.a.tipo}" id="${e.a.id}">`;abertos.push(e.a);}
+    else{
+      // fecha corretamente mesmo com cruzamento
+      const k=abertos.lastIndexOf(e.a);if(k<0)continue;
+      const reabrir=abertos.splice(k);reabrir.shift();
+      html+='</mark>'.repeat(reabrir.length+1);
+      reabrir.forEach(r=>{html+=`<mark class="${r.tipo}">`;abertos.push(r);});
+    }
+  }
+  html+=esc(txt.slice(pos))+'</mark>'.repeat(abertos.length);
+  $('doc').innerHTML=html;
+
+  const por=t=>achados.filter(a=>a.tipo===t);
+  const uniq=(arr,k=a=>a.s.toLowerCase())=>{const v=new Set();return arr.filter(a=>!v.has(k(a))&&v.add(k(a)));};
+  const item=(a,principal,sub)=>`<li data-m="${a.id}">${esc(principal)}${sub?`<span class="q">${esc(sub)}</span>`:''}</li>`;
+  const lista=(el,arr,fn)=>{$(el).innerHTML=arr.length?arr.map(fn).join(''):'<li class="vazio">Nada encontrado</li>';};
+
+  const mapa=new Map();for(const a of por('risco')){const k=a.t+'|'+(clausula(txt,a.i)||a.i);const o=mapa.get(k);if(!o||(a.f-a.i)>(o.f-o.i))mapa.set(k,a);}
+  const riscos=[...mapa.values()].sort((a,b)=>(a.n>b.n?1:a.n<b.n?-1:a.i-b.i));
+  lista('lRiscos',riscos,a=>`<li data-m="${a.id}">${esc(a.t)}<span class="nivel ${a.n==='m'?'m':''}">${a.n==='a'?'alto':'médio'}</span><span class="q">${esc(clausula(txt,a.i)+(clausula(txt,a.i)?' · ':'')+a.s.slice(0,90))}</span></li>`);
+  const partes=uniq(por('parte'));
+  lista('lPartes',partes,a=>{const [p,n]=a.s.split(/\s*:\s*/);return item(a,n||a.s,p);});
+  const prazos=por('prazo').concat(por('data')).sort((a,b)=>a.i-b.i);
+  lista('lPrazos',prazos,a=>item(a,a.s,contexto(txt,a.i).slice(0,110)));
+  const valores=por('valor');
+  lista('lValores',valores,a=>item(a,a.s,contexto(txt,a.i).slice(0,110)));
+  lista('lLeis',uniq(por('lei')),a=>item(a,a.s));
+
+  $('nPartes').textContent=partes.length;$('nPrazos').textContent=prazos.length;
+  $('nValores').textContent=valores.length;$('nRiscos').textContent=riscos.length;
+  $('resultado').hidden=false;
+  $('resultado').scrollIntoView({behavior:'smooth'});
+}
+
+document.addEventListener('click',e=>{
+  const li=e.target.closest('li[data-m]');if(!li)return;
+  const m=$(li.dataset.m);if(!m)return;
+  document.querySelectorAll('mark.foco').forEach(x=>x.classList.remove('foco'));
+  m.classList.add('foco');m.scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+function rodar(){const t=$('entrada').value.trim();if(!t){$('status').textContent='Cole um texto ou envie um arquivo.';return;}$('status').textContent='';render(analisar(t));}
+$('bExemplo').onclick=()=>{$('entrada').value=EXEMPLO;rodar();};
+$('bAnalisar').onclick=rodar;
+
+async function carregarPdfjs(){
+  if(window.pdfjsLib)return;
+  await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=erro;document.head.appendChild(s);});
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+$('arq').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    $('status').textContent='Lendo '+f.name+'…';
+    let texto='';
+    if(/\.pdf$/i.test(f.name)){
+      await carregarPdfjs();
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      for(let p=1;p<=pdf.numPages;p++){
+        const c=await (await pdf.getPage(p)).getTextContent();
+        let linha='',y=null;
+        for(const it of c.items){const yy=it.transform[5];if(y!==null&&Math.abs(yy-y)>2){texto+=linha+'\n';linha='';}linha+=it.str;y=yy;}
+        texto+=linha+'\n\n';
+      }
+      if(texto.trim().length<30){$('status').textContent='Este PDF parece ser uma imagem escaneada; esta versão só lê PDF com texto.';return;}
+    } else texto=await f.text();
+    $('entrada').value=texto;$('status').textContent=f.name+' carregado.';rodar();
+  }catch(err){$('status').textContent='Não consegui ler o arquivo ('+err.message+').';}
+  e.target.value='';
+};
+if(location.search.includes("exemplo"))$("bExemplo").click();
+</script>
+</body>
+</html>
