@@ -3,33 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coração do Futuro — Controle de Escore de Cálcio (MVP)</title>
+<title>Cardio.Risco — acompanhamento de risco cardiovascular (MVP)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f7fa;--card:#fff;--tx:#1d2733;--mut:#677487;--bd:#dfe4ea;--pri:#c0392b;--pri2:#962d22;
---low:#2e8b57;--mid:#d4a017;--high:#c0392b;--vhigh:#7b1e1e}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
-header{background:var(--pri);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-header h1{font-size:17px;margin:0}header small{opacity:.85}
-nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}nav button{background:transparent;color:#fff;border:1px solid transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit}
-nav button.on,nav button:hover{background:rgba(255,255,255,.18)}
+:root{--bg:#f3f2ee;--card:#fff;--tx:#1c1e21;--mut:#6b6f76;--bd:#dad8d0;--pri:#0e7490;--pri2:#155e75;
+--low:#2f6b3a;--mid:#a16207;--high:#b91c1c;--vhigh:#7f1d1d}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--card);color:var(--tx);padding:0 24px;min-height:56px;display:flex;align-items:center;gap:28px;flex-wrap:wrap;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.marca{font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}.marca b{color:var(--pri)}
+header small{color:var(--mut);font-size:12px}
+nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap;align-self:stretch}
+nav button{background:none;color:var(--mut);border:0;border-bottom:2px solid transparent;padding:0 12px;cursor:pointer;font:inherit;font-size:14px}
+nav button:hover{color:var(--tx)}nav button.on{color:var(--tx);border-bottom-color:var(--pri);font-weight:500}
+#splash{position:fixed;inset:0;background:#1c1e21;display:grid;place-items:center;z-index:50;transition:opacity .45s;cursor:pointer}
+#splash.sai{opacity:0;pointer-events:none}
+#splash .g{display:flex;flex-direction:column;align-items:center;gap:16px;color:#fff;animation:entra .5s ease-out both}
+#splash .nome{font-size:28px;font-weight:600}#splash .nome b{color:#22d3ee}
+#splash .barra{width:160px;height:2px;background:#3a3c40;overflow:hidden}
+#splash .barra i{display:block;height:100%;width:0;background:#22d3ee;animation:enche 1.7s .3s ease-in-out forwards}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}@keyframes enche{to{width:100%}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .barra i{width:100%}}
+.kpi .v,.mono{font-family:"IBM Plex Mono",monospace}
 main{max-width:1200px;margin:0 auto;padding:20px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:16px;margin-bottom:16px}
 .grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
-.kpi .v{font-size:28px;font-weight:700}.kpi .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:28px;font-weight:500}.kpi .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 10px}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
 th{font-size:12px;color:var(--mut);text-transform:uppercase}tr.click{cursor:pointer}tr.click:hover{background:#fafbfc}
-.btn{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:4px;font-weight:500;padding:8px 14px;cursor:pointer;font:inherit}
 .btn:hover{background:var(--pri2)}.btn.sec{background:#e8ecf1;color:var(--tx)}.btn.sec:hover{background:#d7dde5}.btn.sm{padding:4px 9px;font-size:12px}
 form .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
 label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
 label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:13px}
 input,select,textarea{font:inherit;padding:7px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx)}
 fieldset{border:1px solid var(--bd);border-radius:8px;margin:0 0 12px;padding:10px 12px}legend{font-weight:600;font-size:13px;padding:0 4px}
-.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
 .b-low{background:var(--low)}.b-mid{background:var(--mid)}.b-high{background:var(--high)}.b-vhigh{background:var(--vhigh)}.b-na{background:#9aa5b1}
 .alert{border-left:4px solid var(--high);background:#fdf1f0;padding:8px 10px;border-radius:4px;margin:6px 0}
-.alert.warn{border-color:var(--mid);background:#fdf8e7}.alert.info{border-color:#2d6cdf;background:#eef4fd}
+.alert.warn{border-color:var(--mid);background:#fdf8e7}.alert.info{border-color:#0e7490;background:#eef4fd}
 .muted{color:var(--mut)}.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 10px;z-index:9}
 .modal .card{max-width:900px;width:100%}
@@ -39,9 +52,10 @@ svg text{font-size:11px;fill:var(--mut)}
 </style>
 </head>
 <body>
-<a href="index.html" target="_top" style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#0b0f17;color:#5eead4;border:1px solid #5eead4;border-radius:10px;padding:8px 14px;font:600 14px system-ui;text-decoration:none">← Voltar ao portfólio</a>
+<a href="index.html" target="_top" style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#1c1e21;color:#fff;border:0;border-radius:4px;padding:8px 14px;font:500 13px "IBM Plex Sans",system-ui;text-decoration:none">← Voltar ao portfólio</a>
+<div id="splash" aria-hidden="true"><div class="g"><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#fff" stroke-width="6"/><polyline points="14,34 24,34 28,24 34,44 38,30 42,34 50,34" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="nome">Cardio<b>.</b>Risco</div><div class="barra"><i></i></div></div></div>
 <header>
-  <div><h1>❤ Coração do Futuro</h1><small>Controle de Escore de Cálcio e Risco Cardiovascular — Secretaria Municipal de Saúde — demonstração com dados fictícios</small></div>
+  <div class="marca"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#1c1e21" stroke-width="7"/><polyline points="14,34 24,34 28,24 34,44 38,30 42,34 50,34" fill="none" stroke="#0e7490" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Cardio<b>.</b>Risco</span></div><small>Demonstração · dados fictícios · apoio e pesquisa, não diagnóstico</small>
   <nav id="nav">
     <button data-v="dash" class="on">Painel</button>
     <button data-v="pac">Pacientes</button>
@@ -144,7 +158,7 @@ function linha(pts,rot){if(pts.length<1)return '<p class="muted">Sem dados.</p>'
   <polyline fill="none" stroke="var(--pri)" stroke-width="2" points="${pts.map((p,i)=>x(i)+','+y(p.v)).join(' ')}"/>
   ${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--pri)"/><text x="${x(i)}" y="${y(p.v)-8}" text-anchor="middle" style="fill:var(--tx)">${p.v}${rot||''}</text>
   <text x="${x(i)}" y="${H+15}" text-anchor="middle">${fmtD(p.d)}</text>`).join('')}</svg>`;}
-const CORES_RISCO=['#2e8b57','#d4a017','#c0392b','#7b1e1e','#9aa5b1'];
+const CORES_RISCO=['#4f8a5b','#c8a24a','#b4534b','#6e2a2a','#9aa5b1'];
 
 /* ===================== Views ===================== */
 let view='dash';
@@ -172,8 +186,8 @@ function vDash(){
   </div>
   <div class="grid g2">
    <div class="card"><h3>Estratificação de risco final (Framingham/ERG + CAC)</h3>${barras(dist,CORES_RISCO)}</div>
-   <div class="card"><h3>Distribuição do escore de cálcio (Agatston)</h3>${barras(cacDist,['#2e8b57','#d4a017','#c0392b','#7b1e1e'])}</div>
-   <div class="card"><h3>Fenótipos pressóricos (consultório × MRPA)</h3>${Object.keys(fen).length?barras(Object.entries(fen).map(([l,v])=>({l:l.replace('HAS ',''),v})),['#2d6cdf','#d4a017','#c0392b','#2e8b57']):'<p class="muted">Sem dados de MRPA.</p>'}</div>
+   <div class="card"><h3>Distribuição do escore de cálcio (Agatston)</h3>${barras(cacDist,['#4f8a5b','#c8a24a','#b4534b','#6e2a2a'])}</div>
+   <div class="card"><h3>Fenótipos pressóricos (consultório × MRPA)</h3>${Object.keys(fen).length?barras(Object.entries(fen).map(([l,v])=>({l:l.replace('HAS ',''),v})),['#0e7490','#c8a24a','#b4534b','#4f8a5b']):'<p class="muted">Sem dados de MRPA.</p>'}</div>
    <div class="card"><h3>Alertas críticos recentes</h3>${al.filter(a=>a.n==='alta').slice(0,6).map(a=>`<div class="alert"><b>${esc(a.p.nome)}</b> — ${esc(a.t)}</div>`).join('')||'<p class="muted">Nenhum alerta crítico.</p>'}
    <button class="btn sec sm" onclick="view='alertas';render()">Ver todos</button></div>
   </div>
@@ -281,7 +295,7 @@ function vRel(){const {av,dist}=estat();
   window._rel=linhas;
   const mud=av.filter(x=>x.a&&x.a.rCons!=null&&x.a.rMrpa!=null&&catRisco(x.p.sexo,x.a.rCons)!==catRisco(x.p.sexo,x.a.rMrpa)).length;
   return `<div class="card noprint flex"><h2 style="margin:0">Relatórios</h2><span class="sp"></span><button class="btn sec" onclick="csv(window._rel,'relatorio_analitico.csv')">Exportar CSV</button><button class="btn" onclick="print()">Imprimir</button></div>
-  <div class="card"><h3>Relatório sintético — Projeto Coração do Futuro</h3><p class="muted">Emitido em ${new Date().toLocaleString('pt-BR')}</p>
+  <div class="card"><h3>Relatório sintético — Cardio.Risco</h3><p class="muted">Emitido em ${new Date().toLocaleString('pt-BR')}</p>
    <table><tr><th>Indicador</th><th>Valor</th></tr>
    <tr><td>Pacientes avaliados</td><td>${linhas.length}</td></tr>
    ${dist.map(d=>`<tr><td>Risco final: ${d.l}</td><td>${d.v} (${av.length?Math.round(d.v/av.length*100):0}%)</td></tr>`).join('')}
@@ -326,7 +340,7 @@ function seed(){
     const fum=r()<.25,dm=r()<.25,trat=r()<.45,est=r()<.3;
     const nCons=ri(1,3);for(let k=0;k<nCons;k++){const m=ri(1,9)+k*6;const d=new Date(2025,0+m,ri(1,27)).toISOString().slice(0,10);
       const pas=ri(118,168),mr=pas+ri(-18,10);const cac=k===nCons-1&&r()<.7?[0,0,12,45,130,320,520][ri(0,6)]:'';
-      db.consultas.push({id:uid(),pid:id,data:d,prof:'Dr(a). Equipe Coração do Futuro',fumante:fum,diabetes:dm,antiHAS:trat,estatina:est,dac:i===5,avc:false,hf:r()<.2,
+      db.consultas.push({id:uid(),pid:id,data:d,prof:'Dr(a). Equipe Cardio.Risco',fumante:fum,diabetes:dm,antiHAS:trat,estatina:est,dac:i===5,avc:false,hf:r()<.2,
         pas,pad:ri(72,98),mrpa_pas:r()<.8?mr:'',mrpa_pad:ri(70,92),ct:ri(170,265),hdl:ri(34,68),ldl:ri(90,175),tg:ri(90,260),glic:dm?ri(120,190):ri(80,105),
         peso:ri(58,98),altura:ri(152,182),cintura:ri(80,112),cac,cac_data:cac!==''?d:'',cac_local:cac!==''?'Hospital Exemplo — TC':'',obs:''});}});
   log('Dados de demonstração carregados');save();render();
@@ -384,7 +398,7 @@ function montarExames(el,s,opt){opt=opt||{};const C=s.coletas.slice().sort((a,b)
  ${opt.editavel?`<div style="${card};margin-top:12px"><b>Lançar nova coleta</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
   <label>Data <input type="date" data-exm="data"></label>
   ${EXM_MARC.map(([k,n,u])=>`<label>${n} <input type="number" step="0.01" data-exm="${k}" style="width:80px"> ${u}</label>`).join('')}</div>
-  <button data-exm-salvar style="margin-top:10px;padding:8px 14px;border-radius:8px;border:0;background:#1d4ed8;color:#fff;font-weight:600;cursor:pointer">Salvar coleta</button>
+  <button data-exm-salvar style="margin-top:10px;padding:8px 14px;border-radius:8px;border:0;background:var(--pri,#1d4ed8);color:#fff;font-weight:500;cursor:pointer">Salvar coleta</button>
   <span data-exm-msg style="color:#64748b;margin-left:8px"></span>
   <p style="color:#64748b;font-size:13px;margin:8px 0 0">Deixe em branco o que não fez. Se a data já existir, os valores são juntados.</p></div>`:''}`;
  if(!opt.editavel)return;
@@ -403,6 +417,7 @@ const EXM_DEMO={altura:1.68,coletas:[
 function vEvol(){setTimeout(()=>montarExames(document.getElementById('exm'),EXM_DEMO,{editavel:true,titulo:'Evolução a cada 3 meses — paciente fictício',
  aviso:'Demonstração com dados fictícios. Apoio e pesquisa, não diagnóstico. Instituições interessadas em pesquisa: entre em contato pelo portfólio.'}));return '<div class="card" id="exm"></div>'}
 </script>
-<script>/* site: já abre com os dados de demonstração */if(db.pacientes.length<2)seed();</script>
+<script>/* site: já abre com os dados de demonstração */if(db.pacientes.length<2)seed();
+addEventListener('DOMContentLoaded',()=>{const s=document.getElementById('splash'),r=matchMedia('(prefers-reduced-motion: reduce)').matches;let f=0;const sair=()=>{if(f++)return;s.classList.add('sai');setTimeout(()=>s.remove(),500)};s.onclick=sair;setTimeout(sair,r?300:2500)})</script>
 </body>
 </html>
