@@ -146,8 +146,8 @@ function alertasPaciente(p){
 const todosAlertas=()=>db.pacientes.filter(p=>p.ativo!==false).flatMap(p=>alertasPaciente(p).map(a=>({...a,p})));
 
 /* ===================== Gráficos SVG ===================== */
-function barras(dados,cores){const W=420,H=200,max=Math.max(1,...dados.map(d=>d.v)),bw=(W-40)/dados.length;
-  return `<svg viewBox="0 0 ${W} ${H+30}" width="100%">${dados.map((d,i)=>{const h=d.v/max*(H-20);
+function barras(dados,cores){const W=420,H=140,max=Math.max(1,...dados.map(d=>d.v)),bw=(W-40)/dados.length;
+  return `<svg viewBox="0 0 ${W} ${H+30}" width="100%" style="max-height:220px">${dados.map((d,i)=>{const h=d.v/max*(H-20);
   return `<rect x="${30+i*bw+6}" y="${H-h}" width="${bw-12}" height="${h}" rx="3" fill="${cores[i%cores.length]}"/>
   <text x="${30+i*bw+bw/2}" y="${H-h-4}" text-anchor="middle" style="fill:var(--tx);font-weight:600">${d.v}</text>
   <text x="${30+i*bw+bw/2}" y="${H+15}" text-anchor="middle">${esc(d.l)}</text>`}).join('')}
