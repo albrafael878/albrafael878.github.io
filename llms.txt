@@ -1,0 +1,14 @@
+# Rafael Albuquerque
+
+> Desenvolvedor de sistemas, sites e automações. Servidor público da área de segurança, bacharel em Direito e formando em Ciência da Computação e Ciências Contábeis. Estuda IA aplicada ao setor público e jurídico.
+
+## Sistemas (MVPs com demonstração)
+- [Conciliador contábil](https://albrafael878.github.io/conciliador-mvp.html): conciliação bancária automática, extrato × lançamentos (bate, falta, duplicado).
+- [Agenda para barbearia](https://albrafael878.github.io/barbearia-mvp.html): agendamento online, agenda por barbeiro, caixa e comissões.
+- [Ordens de serviço para oficina mecânica](https://albrafael878.github.io/oficina-mvp.html): etapas, orçamento, estoque e acompanhamento pelo cliente.
+- [Cardio.Risco](https://albrafael878.github.io/saude-mvp.html): acompanhamento de risco cardiovascular e evolução de exames (pesquisa, não diagnóstico).
+
+## Mais
+- [Projetos explicados](https://albrafael878.github.io/exemplos.html)
+- [Jogos e demos de IA](https://albrafael878.github.io/jogos.html): aprendizado por reforço (Q-Learning), visão computacional.
+- [GitHub](https://github.com/albrafael878) · [LinkedIn](https://linkedin.com/in/rafael-albuquerque-bb9573112)
