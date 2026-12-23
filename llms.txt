@@ -1,6 +1,6 @@
 # Rafael Albuquerque
 
-> Desenvolvedor de sistemas, sites e automações. Servidor público da área de segurança, bacharel em Direito e formando em Ciência da Computação e Ciências Contábeis. Estuda IA aplicada ao setor público e jurídico.
+> Estuda e desenvolve sistemas, sites e automações (projetos de estudo e pesquisa, sem fins comerciais). Servidor público da área de segurança, bacharel em Direito e formando em Ciência da Computação e Ciências Contábeis. Estuda IA aplicada ao setor público e jurídico.
 
 ## Sistemas (MVPs com demonstração)
 - [Conciliador contábil](https://albrafael878.github.io/conciliador-mvp.html): conciliação bancária automática, extrato × lançamentos (bate, falta, duplicado).
