@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barbearia.Agenda · Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="g"><div id="logoG" style="width:72px;height:72px"></div><div class="nome">Barbearia<b>.</b>Agenda</div><div class="barra"><i></i></div></div></div>
+<header>
+  <div class="marca"><span id="logoP" style="width:24px;height:24px;display:inline-block"></span><span id="nomeTopo">Barbearia<b>.</b>Agenda</span></div>
+  <nav id="nav" hidden>
+    <button data-v="agenda">Agenda</button>
+    <button data-v="caixa">Caixa do dia</button>
+    <button data-v="cadastro">Configurações</button>
+  </nav>
+  <div class="direita" id="conta" hidden><button class="link" id="sair">Sair</button></div>
+</header>
+<main id="app"><p class="dica">Carregando…</p></main>
+<dialog id="dlg"></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script>
+{
+const { sb, esc, brl, hm, hoje, somaDias, nomeDia, PAGAMENTOS, erroMsg, livres, LOGO } = B;
+const $ = s => document.querySelector(s);
+document.getElementById('logoG').innerHTML = LOGO('#fff', '#fff', 'lg');
+document.getElementById('logoP').innerHTML = LOGO('#1c1e21', '#1c1e21', 'lp');
+B.splash();
+
+let user = null, loja = null, barbeiros = [], servicos = [], ags = [], dia = hoje(), vista = 'agenda', aberto = null;
+const app = h => { $('#app').innerHTML = h; };
+const avisoErro = (el, e) => { el.innerHTML = `<p class="erro">${esc(erroMsg(e))}</p>`; };
+
+/* ---------- ENTRADA ---------- */
+async function iniciar() {
+  if (!sb) return app(`<div class="cartao centro"><h1>Falta configurar</h1><p class="sub" style="margin:0">Preencha o arquivo <span class="mono">config.js</span> com o endereço e a chave do Supabase. O passo a passo está no LEIAME.</p></div>`);
+  const { data } = await sb.auth.getSession();
+  user = data.session?.user || null;
+  sb.auth.onAuthStateChange((_e, s) => { const novo = s?.user || null; if ((novo?.id) !== (user?.id)) { user = novo; carregarLoja(); } });
+  carregarLoja();
+}
+async function carregarLoja() {
+  $('#nav').hidden = $('#conta').hidden = true;
+  if (!user) return telaLogin();
+  const { data, error } = await sb.from('barbearias').select('*').eq('dono', user.id).maybeSingle();
+  if (error) return app(`<p class="erro">${esc(erroMsg(error))}</p>`);
+  if (!data) return telaCriar();
+  loja = data;
+  $('#nomeTopo').textContent = loja.nome;
+  $('#nav').hidden = $('#conta').hidden = false;
+  await carregarCadastros();
+  ir(vista);
+}
+async function carregarCadastros() {
+  const [b, s] = await Promise.all([
+    sb.from('barbeiros').select('*').eq('barbearia_id', loja.id).order('nome'),
+    sb.from('servicos').select('*').eq('barbearia_id', loja.id).order('nome')
+  ]);
+  barbeiros = b.data || []; servicos = s.data || [];
+}
+
+function telaLogin(modo = 'entrar', msg = '') {
+  const criar = modo === 'criar';
+  app(`<form class="cartao centro" id="fLogin">
+    <h1>${criar ? 'Criar conta' : 'Entrar'}</h1>
+    <p class="sub">${criar ? 'Para o dono da barbearia.' : 'Painel do dono da barbearia.'}</p>
+    <label>E-mail<input id="email" type="email" autocomplete="email" required></label>
+    <label>Senha<input id="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" minlength="6" required></label>
+    <button class="btn" style="width:100%">${criar ? 'Criar conta' : 'Entrar'}</button>
+    <div id="msg">${msg}</div>
+    <p class="dica" style="margin:14px 0 0">${criar ? 'Já tem conta?' : 'Primeira vez?'} <button type="button" class="link" id="troca">${criar ? 'Entrar' : 'Criar conta'}</button></p>
+  </form>`);
+  $('#troca').onclick = () => telaLogin(criar ? 'entrar' : 'criar');
+  $('#fLogin').onsubmit = async e => {
+    e.preventDefault();
+    const email = $('#email').value.trim(), password = $('#senha').value;
+    e.target.querySelector('.btn').disabled = true;
+    const r = criar ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+    e.target.querySelector('.btn').disabled = false;
+    if (r.error) return avisoErro($('#msg'), r.error);
+    if (criar && !r.data.session) telaLogin('entrar', '<p class="ok" style="margin-top:10px">Conta criada. Abra o e-mail que enviamos, clique no link de confirmação e depois entre aqui.</p>');
+  };
+}
+
+function telaCriar() {
+  const slugDe = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  app(`<form class="cartao centro" id="fCriar">
+    <h1>Sua barbearia</h1>
+    <p class="sub">Só uma vez. Dá para mudar depois.</p>
+    <label>Nome da barbearia<input id="nome" required maxlength="80"></label>
+    <label>Endereço do link de agendamento<input id="slug" class="mono" required pattern="[a-z0-9-]{3,40}" maxlength="40"></label>
+    <p class="dica" id="prev" style="margin:-4px 0 12px"></p>
+    <label>WhatsApp da barbearia (opcional)<input id="zap" inputmode="tel" maxlength="20" placeholder="(81) 90000-0000"></label>
+    <button class="btn" style="width:100%">Começar</button>
+    <div id="msg"></div>
+  </form>`);
+  let mexeu = false;
+  const prev = () => $('#prev').textContent = 'Link: ' + linkPublico($('#slug').value || '...');
+  $('#nome').oninput = () => { if (!mexeu) $('#slug').value = slugDe($('#nome').value); prev(); };
+  $('#slug').oninput = () => { mexeu = true; $('#slug').value = slugDe($('#slug').value); prev(); };
+  prev();
+  $('#fCriar').onsubmit = async e => {
+    e.preventDefault(); e.target.querySelector('.btn').disabled = true;
+    const { data, error } = await sb.from('barbearias').insert({ nome: $('#nome').value.trim(), slug: $('#slug').value, whatsapp: $('#zap').value.trim() || null }).select().single();
+    if (error) { e.target.querySelector('.btn').disabled = false; return avisoErro($('#msg'), error); }
+    // Começa com um modelo, que o dono ajusta em Configurações.
+    await sb.from('servicos').insert([
+      { barbearia_id: data.id, nome: 'Corte', minutos: 30, preco: 45 },
+      { barbearia_id: data.id, nome: 'Barba', minutos: 30, preco: 35 },
+      { barbearia_id: data.id, nome: 'Sobrancelha', minutos: 15, preco: 15 }]);
+    await sb.from('barbeiros').insert({ barbearia_id: data.id, nome: 'Barbeiro 1' });
+    vista = 'cadastro'; carregarLoja();
+  };
+}
+const linkPublico = slug => new URL('agendar.html?b=' + slug, location.href).href;
+
+/* ---------- NAVEGAÇÃO ---------- */
+function ir(v) { vista = v; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('ativo', b.dataset.v === v)); render(); }
+$('#nav').addEventListener('click', e => { if (e.target.dataset.v) ir(e.target.dataset.v); });
+$('#sair').onclick = async () => { await sb.auth.signOut(); user = null; loja = null; carregarLoja(); };
+async function render() {
+  if (vista === 'cadastro') return vCadastro();
+  await carregarDia();
+  vista === 'agenda' ? vAgenda() : vCaixa();
+}
+async function carregarDia() {
+  const { data, error } = await sb.from('agendamentos').select('*').eq('barbearia_id', loja.id).eq('data', dia).neq('status', 'cancelado').order('ini');
+  ags = error ? [] : data;
+}
+const navDia = () => `<div class="dia"><button class="btn sec" data-d="-1" aria-label="Dia anterior">‹</button><strong>${nomeDia(dia)}</strong><button class="btn sec" data-d="1" aria-label="Próximo dia">›</button>${dia !== hoje() ? '<button class="btn sec" data-d="0">Hoje</button>' : ''}</div>`;
+const ligarDia = () => $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const n = +b.dataset.d; dia = n ? somaDias(dia, n) : hoje(); render(); });
+// Atualiza sozinho a cada minuto e quando o celular volta para a tela
+setInterval(() => { if (loja && vista !== 'cadastro' && !$('#dlg').open && document.visibilityState === 'visible') render(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (loja && vista !== 'cadastro' && document.visibilityState === 'visible' && !$('#dlg').open) render(); });
+
+/* ---------- AGENDA ---------- */
+function vAgenda() {
+  const ativos = barbeiros.filter(b => b.ativo || ags.some(a => a.barbeiro_id === b.id));
+  const conc = ags.filter(a => a.status === 'concluido');
+  const H = 20, y = m => (m - loja.abre) / 15 * H, alt = (loja.fecha - loja.abre) / 15 * H;
+  const now = B.agoraMin(), eHoje = dia === hoje();
+  const horas = []; for (let m = Math.ceil(loja.abre / 60) * 60; m < loja.fecha; m += 60) horas.push(m);
+  app(`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div><h1>Agenda</h1><p class="sub">Toque num horário para atender, receber ou marcar falta.</p></div>
+      <button class="btn acc" id="encaixe">+ Encaixe</button></div>
+    ${navDia()}
+    <div class="numeros">
+      <div><small>A atender</small><strong class="mono">${ags.filter(a => a.status === 'agendado' || a.status === 'atendendo').length}</strong></div>
+      <div><small>Atendidos</small><strong class="mono">${conc.length}</strong></div>
+      <div><small>Faltas</small><strong class="mono">${ags.filter(a => a.status === 'faltou').length}</strong></div>
+      <div><small>Recebido</small><strong class="mono">${brl(conc.reduce((s, a) => s + Number(a.total), 0))}</strong></div>
+    </div>
+    ${!ativos.length ? '<p class="dica">Cadastre um barbeiro em Configurações.</p>' : `
+    <div class="scroll"><div class="agenda" style="grid-template-columns:48px repeat(${ativos.length},minmax(110px,1fr))">
+      <div class="cab"></div>
+      ${ativos.map(b => `<div class="cab">${esc(b.nome)}<small>${ags.filter(a => a.barbeiro_id === b.id && a.status !== 'faltou').length} horários</small></div>`).join('')}
+      <div class="horas" style="height:${alt}px">${horas.map(m => `<span class="mono" style="top:${y(m)}px">${hm(m)}</span>`).join('')}</div>
+      ${ativos.map(b => { const l = ags.filter(a => a.barbeiro_id === b.id); return `<div class="col" style="height:${alt}px">
+        ${l.map(a => `<button class="ag ${a.status}" data-ag="${a.id}" style="top:${y(a.ini) + 1}px;height:${a.dur / 15 * H - 2}px"><b class="mono">${hm(a.ini)}</b> ${esc(a.cliente)}${a.dur >= 30 ? `<br>${a.itens.map(i => esc(i.nome)).join(' + ')}` : ''}</button>`).join('')}
+        ${!l.length ? '<div class="livre">Livre</div>' : ''}
+        ${eHoje && now >= loja.abre && now < loja.fecha ? `<div class="agora" style="top:${y(now)}px"></div>` : ''}</div>`; }).join('')}
+    </div></div>`}`);
+  ligarDia();
+  $('#app').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => abrir(b.dataset.ag));
+  $('#encaixe').onclick = encaixe;
+}
+
+/* ---------- DETALHE ---------- */
+function abrir(id) { aberto = id; desenhar(); if (!$('#dlg').open) $('#dlg').showModal(); }
+$('#dlg').addEventListener('close', () => { aberto = null; render(); });
+function desenhar(msg = '') {
+  const a = ags.find(x => x.id === aberto); if (!a) return $('#dlg').close();
+  const rot = { agendado: 'Agendado', atendendo: 'Em atendimento', concluido: 'Atendido', faltou: 'Faltou', cancelado: 'Cancelado' }[a.status];
+  const zap = a.telefone.replace(/\D/g, '');
+  $('#dlg').innerHTML = `
+    <div class="dlg-topo"><div><h1>${esc(a.cliente)}</h1><div class="dica">${nomeDia(a.data)} · <span class="mono">${hm(a.ini)}–${hm(a.ini + a.dur)}</span> · ${a.origem === 'online' ? 'marcou pelo link' : 'encaixe'}</div></div><button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="dlg-corpo">
+      <div class="info">
+        <div><small>Barbeiro</small>${esc(barbeiros.find(b => b.id === a.barbeiro_id)?.nome)}</div>
+        <div><small>WhatsApp</small><a class="mono" href="https://wa.me/55${zap.replace(/^55/, '')}" style="color:var(--ink)">${esc(a.telefone)}</a></div>
+        <div><small>Situação</small>${rot}${a.pagamento ? ` · ${esc(a.pagamento)}` : ''}</div>
+      </div>
+      <table>${a.itens.map(i => `<tr><td>${esc(i.nome)}</td><td class="n mono">${brl(i.preco)}</td></tr>`).join('')}<tr class="total"><td>Total</td><td class="n mono">${brl(a.total)}</td></tr></table>
+      <div id="msgDlg">${msg}</div>
+    </div>
+    ${a.status === 'agendado' ? `<div class="dlg-pe"><span style="display:flex;gap:8px"><button class="btn sec" data-st="cancelado">Cancelar</button><button class="btn sec" data-st="faltou">Faltou</button></span><button class="btn" data-st="atendendo">Iniciar atendimento</button></div>` : ''}
+    ${a.status === 'atendendo' ? `<div class="dlg-pe"><button class="btn sec" data-st="agendado">Voltar</button><span style="display:flex;gap:8px"><select id="pag" aria-label="Forma de pagamento">${PAGAMENTOS.map(p => `<option>${p}</option>`).join('')}</select><button class="btn acc" data-st="concluido">Receber ${brl(a.total)}</button></span></div>` : ''}
+    ${a.status === 'faltou' ? `<div class="dlg-pe"><span></span><button class="btn sec" data-st="agendado">Desfazer falta</button></div>` : ''}`;
+  const d = $('#dlg');
+  d.querySelector('.fechar').onclick = () => d.close();
+  d.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
+    const st = b.dataset.st, mud = { status: st, pagamento: st === 'concluido' ? d.querySelector('#pag').value : null };
+    b.disabled = true;
+    const { error } = await sb.from('agendamentos').update(mud).eq('id', a.id);
+    if (error) return desenhar(`<p class="erro">${esc(erroMsg(error))}</p>`);
+    Object.assign(a, mud);
+    st === 'cancelado' ? d.close() : desenhar();
+  });
+}
+
+/* ---------- ENCAIXE (balcão / telefone) ---------- */
+function encaixe() {
+  const ativosB = barbeiros.filter(b => b.ativo), ativosS = servicos.filter(s => s.ativo);
+  if (!ativosB.length || !ativosS.length) return alerta('Cadastre ao menos um barbeiro e um serviço em Configurações.');
+  const st = { barb: ativosB[0].id, servs: [], ini: null };
+  const draw = (msg = '') => {
+    const dur = st.servs.reduce((s, id) => s + servicos.find(x => x.id === id).minutos, 0);
+    const ocup = ags.map(a => ({ barbeiro_id: a.barbeiro_id, ini: a.ini, dur: a.dur }));
+    const hs = dur ? B.livres(loja, ativosB, ocup, dia, dur, st.barb).filter(h => h.quem) : [];
+    if (!hs.find(h => h.m === st.ini)) st.ini = null;
+    $('#dlg').innerHTML = `
+      <div class="dlg-topo"><div><h1>Encaixe</h1><div class="dica">${nomeDia(dia)}</div></div><button class="fechar" type="button" aria-label="Fechar">×</button></div>
+      <form class="dlg-corpo" id="fEnc">
+        <div class="grade2"><label>Cliente<input id="eCli" maxlength="60" required value="${esc(st.cli || '')}"></label>
+        <label>WhatsApp<input id="eTel" maxlength="20" inputmode="tel" required value="${esc(st.tel || '')}"></label></div>
+        <label>Barbeiro<select id="eBarb">${ativosB.map(b => `<option value="${b.id}" ${b.id === st.barb ? 'selected' : ''}>${esc(b.nome)}</option>`).join('')}</select></label>
+        <p class="dica" style="margin:4px 0 6px">Serviços</p>
+        <div class="opcoes" style="margin-bottom:12px">${ativosS.map(s => `<button type="button" class="op${st.servs.includes(s.id) ? ' sel' : ''}" data-s="${s.id}">${esc(s.nome)}<small class="mono">${s.minutos} min</small></button>`).join('')}</div>
+        <label>Horário<select id="eIni" ${hs.length ? '' : 'disabled'}><option value="">${dur ? (hs.length ? 'Escolha' : 'Sem horário livre') : 'Escolha os serviços'}</option>${hs.map(h => `<option value="${h.m}" ${h.m === st.ini ? 'selected' : ''}>${hm(h.m)}</option>`).join('')}</select></label>
+        <button class="btn acc" style="width:100%">Marcar</button>${msg}
+      </form>`;
+    const d = $('#dlg'), keep = () => { st.cli = $('#eCli').value; st.tel = $('#eTel').value; };
+    d.querySelector('.fechar').onclick = () => d.close();
+    $('#eBarb').onchange = e => { keep(); st.barb = e.target.value; draw(); };
+    $('#eIni').onchange = e => { st.ini = e.target.value === '' ? null : +e.target.value; };
+    d.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { keep(); const i = st.servs.indexOf(b.dataset.s); i < 0 ? st.servs.push(b.dataset.s) : st.servs.splice(i, 1); draw(); });
+    $('#fEnc').onsubmit = async e => {
+      e.preventDefault(); keep();
+      if (st.ini == null) return draw('<p class="erro">Escolha um horário.</p>');
+      const its = st.servs.map(id => { const s = servicos.find(x => x.id === id); return { id, nome: s.nome, preco: Number(s.preco) }; });
+      const { error } = await sb.from('agendamentos').insert({ barbearia_id: loja.id, barbeiro_id: st.barb, data: dia, ini: st.ini, dur, cliente: st.cli.trim(), telefone: st.tel.trim(), itens: its, total: its.reduce((s, i) => s + i.preco, 0), origem: 'balcao' });
+      if (error) return draw(`<p class="erro">${esc(erroMsg(error))}</p>`);
+      d.close();
+    };
+  };
+  draw(); $('#dlg').showModal();
+}
+function alerta(m) { $('#dlg').innerHTML = `<div class="dlg-corpo"><p>${esc(m)}</p><button class="btn" id="okA">Entendi</button></div>`; $('#okA').onclick = () => $('#dlg').close(); $('#dlg').showModal(); }
+
+/* ---------- CAIXA ---------- */
+function vCaixa() {
+  const conc = ags.filter(a => a.status === 'concluido'), fat = conc.reduce((s, a) => s + Number(a.total), 0);
+  const fechados = ags.filter(a => a.status === 'concluido' || a.status === 'faltou').length;
+  const linhas = barbeiros.map(b => { const l = conc.filter(a => a.barbeiro_id === b.id), v = l.reduce((s, a) => s + Number(a.total), 0), c = v * b.comissao / 100; return { b, n: l.length, v, c }; }).filter(x => x.b.ativo || x.n);
+  const porPag = PAGAMENTOS.map(p => ({ p, v: conc.filter(a => a.pagamento === p).reduce((s, a) => s + Number(a.total), 0) })).filter(x => x.v);
+  app(`
+    <h1>Caixa do dia</h1>
+    <p class="sub">Só entra o atendimento marcado como recebido. A comissão sai do valor de cada barbeiro.</p>
+    ${navDia()}
+    <div class="numeros">
+      <div><small>Recebido</small><strong class="mono">${brl(fat)}</strong></div>
+      <div><small>Atendimentos</small><strong class="mono">${conc.length}</strong></div>
+      <div><small>Ticket médio</small><strong class="mono">${brl(conc.length ? fat / conc.length : 0)}</strong></div>
+      <div><small>Taxa de faltas</small><strong class="mono">${fechados ? Math.round(ags.filter(a => a.status === 'faltou').length / fechados * 100) : 0}%</strong></div>
+    </div>
+    <section><h3>Por barbeiro</h3><div class="scroll"><table><tr><th>Barbeiro</th><th class="n">Atend.</th><th class="n">Recebido</th><th class="n">Comissão</th><th class="n">Fica na casa</th></tr>
+      ${linhas.map(x => `<tr><td>${esc(x.b.nome)} <span class="dica">${Number(x.b.comissao)}%</span></td><td class="n mono">${x.n}</td><td class="n mono">${brl(x.v)}</td><td class="n mono">${brl(x.c)}</td><td class="n mono">${brl(x.v - x.c)}</td></tr>`).join('')}
+      <tr class="total"><td>Total</td><td class="n mono">${conc.length}</td><td class="n mono">${brl(fat)}</td><td class="n mono">${brl(linhas.reduce((s, x) => s + x.c, 0))}</td><td class="n mono">${brl(linhas.reduce((s, x) => s + x.v - x.c, 0))}</td></tr></table></div></section>
+    <section><h3>Por forma de pagamento</h3>${porPag.length ? `<table>${porPag.map(x => `<tr><td>${x.p}</td><td class="n mono">${brl(x.v)}</td></tr>`).join('')}</table>` : '<p class="dica">Nenhum valor recebido neste dia.</p>'}</section>`);
+  ligarDia();
+}
+
+/* ---------- CONFIGURAÇÕES ---------- */
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const hhmm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+function vCadastro() {
+  const link = linkPublico(loja.slug);
+  app(`
+    <h1>Configurações</h1>
+    <p class="sub">O que mudar aqui vale para os próximos agendamentos. O que já foi marcado guarda o preço da época.</p>
+    <section class="cartao"><h3>Link de agendamento</h3>
+      <p class="dica" style="margin:0 0 10px">Mande para os clientes pelo WhatsApp ou coloque na bio do Instagram.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="mono" readonly value="${esc(link)}" style="flex:1;min-width:220px" id="lnk"><button class="btn" id="copiar">Copiar</button><a class="btn sec" href="${esc(link)}" target="_blank" rel="noopener" style="text-decoration:none">Abrir</a></div></section>
+    <section class="cartao"><h3>Barbearia</h3><form id="fLoja">
+      <div class="grade2"><label>Nome<input id="lNome" maxlength="80" required value="${esc(loja.nome)}"></label>
+      <label>WhatsApp<input id="lZap" maxlength="20" inputmode="tel" value="${esc(loja.whatsapp || '')}"></label>
+      <label>Abre às<input id="lAbre" type="time" step="900" required value="${hm(loja.abre)}"></label>
+      <label>Fecha às<input id="lFecha" type="time" step="900" required value="${hm(loja.fecha)}"></label></div>
+      <p class="dica" style="margin:0 0 6px">Dias fechados</p>
+      <div class="opcoes" style="margin-bottom:14px">${DIAS.map((d, i) => `<label class="linha"><input type="checkbox" data-dia="${i}" ${loja.dias_fechados.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
+      <label class="linha" style="margin-bottom:10px"><input type="checkbox" id="lFer" ${loja.abre_feriados ? 'checked' : ''}> Abrir nos feriados nacionais</label>
+      <p class="dica" style="margin:0 0 6px">Folgas e feriados locais (dias em que a agenda fecha)</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input type="date" id="lFolgaD" min="${hoje()}"><button type="button" class="btn sec" id="lFolgaAdd">Adicionar</button></div>
+      <div class="opcoes" id="lFolgas" style="margin-bottom:14px"></div>
+      <button class="btn">Salvar</button><span id="mLoja"></span></form></section>
+    <section><h3>Serviços</h3><div class="scroll"><table><tr><th>Serviço</th><th class="n">Minutos</th><th class="n">Preço (R$)</th><th>Ativo</th></tr>
+      ${servicos.map(s => `<tr data-sid="${s.id}"><td><input data-f="nome" value="${esc(s.nome)}" maxlength="40" aria-label="Nome"></td><td class="n"><input data-f="minutos" type="number" min="5" max="240" step="5" value="${s.minutos}" style="width:80px" class="mono" aria-label="Minutos"></td><td class="n"><input data-f="preco" type="number" min="0" step="0.01" value="${Number(s.preco)}" style="width:100px" class="mono" aria-label="Preço"></td><td><input data-f="ativo" type="checkbox" ${s.ativo ? 'checked' : ''} aria-label="Ativo"></td></tr>`).join('')}
+      </table></div><p><button class="btn sec" id="novoS">+ Serviço</button> <span id="mServ"></span></p></section>
+    <section><h3>Equipe</h3><div class="scroll"><table><tr><th>Barbeiro</th><th class="n">Comissão (%)</th><th>Ativo</th></tr>
+      ${barbeiros.map(b => `<tr data-bid="${b.id}"><td><input data-f="nome" value="${esc(b.nome)}" maxlength="40" aria-label="Nome"></td><td class="n"><input data-f="comissao" type="number" min="0" max="100" step="1" value="${Number(b.comissao)}" style="width:80px" class="mono" aria-label="Comissão"></td><td><input data-f="ativo" type="checkbox" ${b.ativo ? 'checked' : ''} aria-label="Ativo"></td></tr>`).join('')}
+      </table></div><p><button class="btn sec" id="novoB">+ Barbeiro</button> <span id="mEq"></span></p>
+      <p class="dica">Para tirar alguém da agenda, desmarque "Ativo". O histórico continua.</p></section>`);
+  $('#copiar').onclick = async () => { try { await navigator.clipboard.writeText(link); $('#copiar').textContent = 'Copiado'; } catch { $('#lnk').select(); } };
+  let folgas = (loja.folgas || []).filter(d => d >= hoje()).sort();
+  const desenhaFolgas = () => { $('#lFolgas').innerHTML = folgas.length ? folgas.map(d => `<span class="linha">${esc(nomeDia(d))} <button type="button" class="btn sec" data-tira="${d}" aria-label="Remover">×</button></span>`).join('') : '<span class="dica">Nenhuma.</span>';
+    document.querySelectorAll('[data-tira]').forEach(b => b.onclick = () => { folgas = folgas.filter(x => x !== b.dataset.tira); desenhaFolgas(); }); };
+  desenhaFolgas();
+  $('#lFolgaAdd').onclick = () => { const d = $('#lFolgaD').value; if (d && !folgas.includes(d)) { folgas = [...folgas, d].sort(); desenhaFolgas(); } $('#lFolgaD').value = ''; };
+  $('#fLoja').onsubmit = async e => {
+    e.preventDefault();
+    const mud = { nome: $('#lNome').value.trim(), whatsapp: $('#lZap').value.trim() || null, abre: hhmm($('#lAbre').value), fecha: hhmm($('#lFecha').value),
+      dias_fechados: [...document.querySelectorAll('[data-dia]:checked')].map(c => +c.dataset.dia), folgas, abre_feriados: $('#lFer').checked };
+    if (mud.fecha <= mud.abre) return $('#mLoja').innerHTML = ' <span class="erro">O fechamento precisa ser depois da abertura.</span>';
+    const { error } = await sb.from('barbearias').update(mud).eq('id', loja.id);
+    if (error) return avisoErro($('#mLoja'), error);
+    Object.assign(loja, mud); $('#nomeTopo').textContent = loja.nome; $('#mLoja').innerHTML = ' <span class="dica">Salvo.</span>';
+  };
+  const salvarLinha = (tabela, lista, attr, msgEl) => $('#app').querySelectorAll(`[data-${attr}]`).forEach(tr => tr.querySelectorAll('[data-f]').forEach(inp => inp.onchange = async () => {
+    const f = inp.dataset.f, v = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? Number(inp.value) : inp.value.trim();
+    const { error } = await sb.from(tabela).update({ [f]: v }).eq('id', tr.dataset[attr]);
+    if (error) return avisoErro($(msgEl), error);
+    Object.assign(lista.find(x => x.id === tr.dataset[attr]), { [f]: v }); $(msgEl).innerHTML = '<span class="dica">Salvo.</span>';
+  }));
+  salvarLinha('servicos', servicos, 'sid', '#mServ');
+  salvarLinha('barbeiros', barbeiros, 'bid', '#mEq');
+  $('#novoS').onclick = async () => { const { error } = await sb.from('servicos').insert({ barbearia_id: loja.id, nome: 'Novo serviço', minutos: 30, preco: 0, ativo: false }); if (error) return avisoErro($('#mServ'), error); await carregarCadastros(); vCadastro(); };
+  $('#novoB').onclick = async () => { const { error } = await sb.from('barbeiros').insert({ barbearia_id: loja.id, nome: 'Novo barbeiro' }); if (error) return avisoErro($('#mEq'), error); await carregarCadastros(); vCadastro(); };
+}
+
+iniciar().catch(e => app(`<p class="erro">${esc(erroMsg(e))}</p>`));
+}
+</script>
+<p style="text-align:center;font-size:13px;color:#777;margin:32px 16px">Projeto de estudo de Rafael Albuquerque, sem fins comerciais. Use dados fictícios. · <a href="https://albrafael878.github.io/" style="color:inherit">Portfólio</a></p>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agendar horário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="g"><div id="logoG" style="width:72px;height:72px"></div><div class="nome" id="nomeSplash">Barbearia<b>.</b>Agenda</div><div class="barra"><i></i></div></div></div>
+<header><div class="marca"><span id="logoP" style="width:24px;height:24px;display:inline-block"></span><span id="nomeTopo">Agendar horário</span></div></header>
+<main id="app"><p class="dica">Carregando…</p></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script>
+{
+const { sb, esc, brl, hm, hoje, somaDias, dparse, nomeDia, curtoDia, erroMsg, livres, LOGO } = B;
+const $ = s => document.querySelector(s);
+document.getElementById('logoG').innerHTML = LOGO('#fff', '#fff', 'lg');
+document.getElementById('logoP').innerHTML = LOGO('#1c1e21', '#1c1e21', 'lp');
+B.splash();
+
+const slug = new URLSearchParams(location.search).get('b') || '';
+let loja, servicos = [], barbeiros = [], ocup = [], ocupDia = null;
+let p = { servs: [], barb: 'qualquer', data: null, ini: null, cliente: '', tel: '' }, erro = '', enviando = false, feito = null;
+
+async function iniciar() {
+  if (!sb) return falhou('Sistema ainda não configurado.');
+  if (!/^[a-z0-9-]{3,40}$/.test(slug)) return falhou('Link de agendamento inválido. Peça o link certo à barbearia.');
+  const { data: b, error } = await sb.from('barbearias').select('id,nome,slug,whatsapp,abre,fecha,dias_fechados,folgas,abre_feriados').eq('slug', slug).maybeSingle();
+  if (error) return falhou(erroMsg(error));
+  if (!b) return falhou('Barbearia não encontrada. Confira o link.');
+  loja = b;
+  document.title = `Agendar · ${b.nome}`;
+  $('#nomeTopo').textContent = b.nome;
+  const ns = document.getElementById('nomeSplash'); if (ns) ns.textContent = b.nome;
+  const [s, br] = await Promise.all([
+    sb.from('servicos').select('id,nome,minutos,preco').eq('barbearia_id', b.id).eq('ativo', true).order('nome'),
+    sb.from('barbeiros').select('id,nome').eq('barbearia_id', b.id).eq('ativo', true).order('nome')
+  ]);
+  if (s.error || br.error) return falhou(erroMsg(s.error || br.error));
+  servicos = s.data; barbeiros = br.data;
+  if (!servicos.length || !barbeiros.length) return falhou('Esta barbearia ainda não abriu a agenda online.');
+  render();
+}
+function falhou(m) { $('#app').innerHTML = `<div class="cartao centro"><h1>Não foi possível abrir</h1><p class="sub" style="margin:0">${esc(m)}</p></div>`; }
+
+function dias() { const r = []; let d = hoje(); while (r.length < 14) { if (!B.fechado(loja, d)) r.push(d); d = somaDias(d, 1); } return r; }
+async function carregarOcupados(data) {
+  const { data: o, error } = await sb.rpc('ocupados', { p_slug: slug, p_data: data });
+  if (error) { erro = erroMsg(error); ocup = []; } else ocup = o;
+  ocupDia = data;
+}
+
+async function render() {
+  if (feito) return renderFeito();
+  const ds = dias();
+  if (!p.data || !ds.includes(p.data)) p.data = ds[0];
+  if (ocupDia !== p.data) await carregarOcupados(p.data);
+  const sv = id => servicos.find(s => s.id === id);
+  const dur = p.servs.reduce((s, id) => s + sv(id).minutos, 0), valor = p.servs.reduce((s, id) => s + Number(sv(id).preco), 0);
+  const hs = dur ? livres(loja, barbeiros, ocup, p.data, dur, p.barb) : [];
+  if (p.ini != null && !hs.find(h => h.m === p.ini && h.quem)) p.ini = null;
+  const esc1 = hs.find(h => h.m === p.ini);
+  const nomeB = id => barbeiros.find(b => b.id === id)?.nome;
+  $('#app').innerHTML = `
+    <h1>Agende seu horário</h1>
+    <p class="sub">Escolha o serviço, o barbeiro e um horário livre.</p>
+    <div class="passos"><div>
+      <div class="passo"><h3>1. Serviços <span>(pode escolher mais de um)</span></h3><div class="opcoes">
+        ${servicos.map(s => `<button class="op${p.servs.includes(s.id) ? ' sel' : ''}" data-s="${s.id}" aria-pressed="${p.servs.includes(s.id)}">${esc(s.nome)}<small class="mono">${brl(s.preco)} · ${s.minutos} min</small></button>`).join('')}</div></div>
+      <div class="passo"><h3>2. Barbeiro</h3><div class="opcoes">
+        ${[{ id: 'qualquer', nome: 'Primeiro disponível' }, ...barbeiros].map(b => `<button class="op${p.barb === b.id ? ' sel' : ''}" data-b="${b.id}">${esc(b.nome)}</button>`).join('')}</div></div>
+      <div class="passo"><h3>3. Dia</h3><div class="opcoes">
+        ${ds.map(d => `<button class="op${p.data === d ? ' sel' : ''}" data-dia="${d}">${curtoDia(d)}${d === hoje() ? '<small>hoje</small>' : ''}</button>`).join('')}</div></div>
+      <div class="passo"><h3>4. Horário</h3>
+        ${!dur ? '<p class="dica" style="margin:0">Escolha ao menos um serviço para ver os horários.</p>'
+        : hs.some(h => h.quem) ? `<div class="opcoes">${hs.map(h => `<button class="op mono${p.ini === h.m ? ' sel' : ''}" data-h="${h.m}" ${h.quem ? '' : 'disabled'}>${hm(h.m)}</button>`).join('')}</div>`
+        : '<p class="dica" style="margin:0">Nenhum horário livre neste dia. Tente outro dia ou outro barbeiro.</p>'}</div>
+    </div>
+    <form class="resumo" id="fAg">
+      <h3>Resumo</h3>
+      <dl><dt>Serviços</dt><dd>${p.servs.map(id => esc(sv(id).nome)).join(' + ') || '—'}</dd>
+      <dt>Duração</dt><dd class="mono">${dur ? dur + ' min' : '—'}</dd>
+      <dt>Barbeiro</dt><dd>${esc1 ? esc(nomeB(esc1.quem)) : p.barb === 'qualquer' ? 'Primeiro disponível' : esc(nomeB(p.barb))}</dd>
+      <dt>Quando</dt><dd>${curtoDia(p.data)}${esc1 ? `, <span class="mono">${hm(p.ini)}</span>` : ''}</dd>
+      <dt>Total</dt><dd class="mono"><strong>${brl(valor)}</strong></dd></dl>
+      <label>Seu nome<input id="cliente" value="${esc(p.cliente)}" maxlength="60" autocomplete="name"></label>
+      <label>WhatsApp<input id="tel" value="${esc(p.tel)}" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="(81) 90000-0000"></label>
+      <button class="btn acc" style="width:100%" ${esc1 && !enviando ? '' : 'disabled'}>${enviando ? 'Confirmando…' : 'Confirmar agendamento'}</button>
+      ${erro ? `<p class="erro">${esc(erro)}</p>` : ''}
+    </form></div>`;
+  const A = $('#app');
+  A.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = p.servs.indexOf(b.dataset.s); i < 0 ? p.servs.push(b.dataset.s) : p.servs.splice(i, 1); erro = ''; render(); });
+  A.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { p.barb = b.dataset.b; erro = ''; render(); });
+  A.querySelectorAll('[data-dia]').forEach(b => b.onclick = () => { p.data = b.dataset.dia; p.ini = null; erro = ''; render(); });
+  A.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { p.ini = +b.dataset.h; erro = ''; render(); });
+  $('#cliente').oninput = e => p.cliente = e.target.value;
+  $('#tel').oninput = e => p.tel = e.target.value;
+  $('#fAg').onsubmit = async e => {
+    e.preventDefault(); if (enviando) return;
+    if (!p.cliente.trim()) { erro = 'Informe seu nome.'; return render(); }
+    if (p.tel.replace(/\D/g, '').length < 10) { erro = 'Informe um WhatsApp com DDD.'; return render(); }
+    enviando = true; erro = ''; render();
+    const { data, error } = await sb.rpc('agendar', {
+      p_slug: slug, p_barbeiro: p.barb === 'qualquer' ? null : p.barb, p_data: p.data, p_ini: p.ini,
+      p_servicos: p.servs, p_cliente: p.cliente.trim(), p_tel: p.tel.trim()
+    });
+    enviando = false;
+    if (error) { erro = erroMsg(error); p.ini = null; ocupDia = null; return render(); }
+    feito = { ...data, data: p.data, ini: p.ini, servs: p.servs.map(id => sv(id).nome), cliente: p.cliente.trim() };
+    render();
+  };
+}
+
+function renderFeito() {
+  const f = feito;
+  const msg = `Olá! Agendei ${f.servs.join(' + ')} para ${nomeDia(f.data)}, às ${hm(f.ini)}, com ${f.barbeiro}. Nome: ${f.cliente}.`;
+  const zap = (loja.whatsapp || '').replace(/\D/g, '');
+  $('#app').innerHTML = `<div class="centro" style="max-width:560px">
+    <h1>Horário confirmado</h1>
+    <div class="ok" style="margin-top:12px"><strong>${esc(f.cliente)}</strong>, está marcado.<br>
+      ${nomeDia(f.data)}, às <span class="mono">${hm(f.ini)}</span>, com ${esc(f.barbeiro)}.<br>
+      ${f.servs.map(esc).join(' + ')} · <span class="mono">${brl(f.total)}</span></div>
+    ${zap ? `<p style="margin-top:16px"><a class="btn acc" style="display:inline-block;text-decoration:none" href="https://wa.me/55${zap.replace(/^55/, '')}?text=${encodeURIComponent(msg)}">Avisar a barbearia no WhatsApp</a></p>
+      <p class="dica">WhatsApp da barbearia: <span class="mono">${esc(loja.whatsapp)}</span></p>` : ''}
+    <p><button class="link" id="outro">Marcar outro horário</button></p></div>`;
+  $('#outro').onclick = () => { feito = null; ocupDia = null; p = { servs: [], barb: 'qualquer', data: null, ini: null, cliente: p.cliente, tel: p.tel }; render(); };
+}
+
+iniciar().catch(e => falhou(erroMsg(e)));
+}
+</script>
+<p style="text-align:center;font-size:13px;color:#777;margin:32px 16px">Projeto de estudo de Rafael Albuquerque, sem fins comerciais. Use dados fictícios. · <a href="https://albrafael878.github.io/" style="color:inherit">Portfólio</a></p>
+</body>
+</html>
