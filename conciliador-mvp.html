@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conciliador contábil · extrato × lançamentos (demonstração)</title>
+<meta name="description" content="Demonstração: conciliação bancária automática. Compara o extrato do banco com os lançamentos contábeis e mostra o que bate, o que falta e o que está duplicado.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f2ee;--card:#fff;--ink:#1c1e21;--mute:#6b6f76;--line:#dad8d0;--acc:#166534;--acc-soft:#e7f2ea;--bad:#b91c1c;--bad-soft:#fbeaea;--ok:#2f6b3a;--warn:#a16207}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:28px;padding:0 24px;height:56px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.marca{font-weight:600;letter-spacing:.01em;white-space:nowrap;display:flex;align-items:center;gap:8px}
+#splash{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:50;transition:opacity .45s;cursor:pointer}
+#splash.sai{opacity:0;pointer-events:none}
+#splash .g{display:flex;flex-direction:column;align-items:center;gap:16px;color:#fff;animation:entra .5s ease-out both}
+#splash .nome{font-size:28px;font-weight:600;letter-spacing:.01em}
+#splash .nome b{color:var(--acc)}
+#splash .barra{width:160px;height:2px;background:#3a3c40;overflow:hidden}
+#splash .barra i{display:block;height:100%;width:0;background:var(--acc);animation:enche 1.7s .3s ease-in-out forwards}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@keyframes enche{to{width:100%}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .barra i{width:100%}}
+.marca b{color:var(--acc);font-weight:600}
+nav{display:flex;height:100%}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:0 14px;cursor:pointer;color:var(--mute);height:100%}
+nav button:hover{color:var(--ink)}
+nav button.ativo{color:var(--ink);border-bottom-color:var(--acc);font-weight:500}
+.aviso{font-size:13px;color:var(--mute);padding:8px 24px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.aviso button{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-decoration:underline}
+main{padding:24px;max-width:1320px;margin:0 auto}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:8px 14px;border-radius:4px;cursor:pointer}
+.btn:hover{background:#000}
+.btn.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn.sec:hover{border-color:var(--ink)}
+.btn.acc{background:var(--acc);border-color:var(--acc)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.numeros{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--card);border-radius:4px;margin-bottom:24px}
+.numeros div{padding:14px 16px;border-right:1px solid var(--line)}
+.numeros div:last-child{border-right:0}
+.numeros small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.numeros strong{font-size:22px;font-weight:500}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600;background:#faf9f6}
+td.n,th.n{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:3px;border:1px solid var(--line);white-space:nowrap}
+.t-ok{background:var(--acc-soft);border-color:#b9d8c1;color:var(--acc)}.t-falta{background:var(--bad-soft);border-color:#efc4c4;color:var(--bad)}
+.t-dup{background:#fdf4e3;border-color:#ecd7a8;color:var(--warn)}.t-sug{background:#eef1f6;border-color:#cfd6e2;color:#334155}
+section+section{margin-top:28px}h3{font-size:15px;margin:0 0 10px;font-weight:600}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+textarea{width:100%;min-height:220px;font:13px/1.5 "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:10px}
+.dica{font-size:13px;color:var(--mute)}.filtros{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.filtros button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media (max-width:800px){.numeros{grid-template-columns:1fr 1fr}.duas{grid-template-columns:1fr}header{gap:10px;padding:0 12px;overflow-x:auto}main{padding:16px}}
+@media print{header,.aviso,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="g"><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#fff" stroke-width="6"/><path d="M20 26h24M20 38h24" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/><path d="M38 20l6 6-6 6M26 32l-6 6 6 6" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="nome">Concilia<b>.</b>Fácil</div><div class="barra"><i></i></div></div></div>
+<header>
+  <div class="marca"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#1c1e21" stroke-width="7"/><path d="M20 26h24M20 38h24" stroke="#166534" stroke-width="4" stroke-linecap="round"/><path d="M38 20l6 6-6 6M26 32l-6 6 6 6" fill="none" stroke="#166534" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Concilia<b>.</b>Fácil</span></div>
+  <nav id="nav">
+    <button data-v="conc">Conciliação</button>
+    <button data-v="pend">Pendências</button>
+    <button data-v="imp">Importar</button>
+    <button data-v="rel">Relatório</button>
+  </nav>
+</header>
+<div class="aviso">Demonstração com dados fictícios (Empresa Exemplo Ltda.). Nada sai do seu navegador. <button id="zerar">Restaurar dados de exemplo</button></div>
+<main id="app"></main>
+<a href="index.html" target="_top" class="noprint" style="position:fixed;right:12px;bottom:12px;background:#1c1e21;color:#fff;border-radius:4px;padding:8px 14px;font:500 13px 'IBM Plex Sans',system-ui;text-decoration:none">← Voltar ao portfólio</a>
+<script>
+const KEY='concilia-mvp-v1',$=s=>document.querySelector(s);
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dBR=d=>d.split('-').reverse().join('/');
+const EX_BANCO=`data;descrição;valor
+01/12/2026;SALDO ANTERIOR TRANSF;0
+02/12/2026;PIX RECEBIDO CLIENTE ALFA;3200,00
+03/12/2026;PAG BOLETO ENERGIA;-489,37
+04/12/2026;TARIFA PACOTE SERVICOS;-59,90
+05/12/2026;PIX RECEBIDO CLIENTE BETA;1850,00
+05/12/2026;PAG FORNECEDOR PAPELARIA;-312,40
+08/12/2026;DEB AUTOMATICO INTERNET;-149,90
+09/12/2026;PIX RECEBIDO CLIENTE GAMA;980,00
+10/12/2026;PAG ALUGUEL SALA;-2500,00
+10/12/2026;PAG ALUGUEL SALA;-2500,00
+12/12/2026;IOF;-4,12
+15/12/2026;PIX RECEBIDO CLIENTE ALFA;3200,00
+16/12/2026;PAG DAS SIMPLES NACIONAL;-1120,55
+18/12/2026;PAG FOLHA SALARIOS;-6400,00
+19/12/2026;PIX RECEBIDO CLIENTE DELTA;745,50
+22/12/2026;PAG BOLETO AGUA;-98,60`;
+const EX_LANC=`data;histórico;valor
+02/12/2026;Recebimento NF 101 - Cliente Alfa;3200,00
+03/12/2026;Energia elétrica dez/26;-489,37
+05/12/2026;Recebimento NF 102 - Cliente Beta;1850,00
+06/12/2026;Material de escritório;-312,40
+08/12/2026;Internet dez/26;-149,90
+09/12/2026;Recebimento NF 103 - Cliente Gama;890,00
+10/12/2026;Aluguel dez/26;-2500,00
+14/12/2026;Recebimento NF 104 - Cliente Alfa;3200,00
+16/12/2026;DAS competência nov/26;-1120,55
+18/12/2026;Folha de pagamento nov/26;-6400,00
+20/12/2026;Honorários contábeis;-650,00
+20/12/2026;Honorários contábeis;-650,00
+22/12/2026;Água dez/26;-98,60`;
+let db;try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!db)db={banco:EX_BANCO,lanc:EX_LANC,tol:3};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+function ler(txt,origem){return txt.trim().split(/\r?\n/).slice(1).map((l,i)=>{const p=l.split(/;|\t/);if(p.length<3)return null;
+  const [d,m,a]=p[0].trim().split('/');const v=parseFloat(p[p.length-1].trim().replace(/\./g,'').replace(',','.'));
+  if(!a||isNaN(v))return null;return {id:origem+i,origem,data:`${a}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`,desc:p.slice(1,-1).join(' ').trim(),v:Math.round(v*100)}}).filter(x=>x&&x.v!==0)}
+const dias=(a,b)=>Math.abs((new Date(a)-new Date(b))/864e5);
+function conciliar(){const B=ler(db.banco,'b'),L=ler(db.lanc,'l');
+  const dup=lista=>{const vistos={},d=new Set();lista.forEach(x=>{const k=x.data+'|'+x.v+'|'+x.desc.toLowerCase();if(vistos[k])d.add(x.id);vistos[k]=1});return d};
+  const dB=dup(B),dL=dup(L),usado=new Set(),pares=[];
+  B.forEach(b=>{if(dB.has(b.id))return;const c=L.filter(l=>!usado.has(l.id)&&!dL.has(l.id)&&l.v===b.v&&dias(l.data,b.data)<=db.tol).sort((x,y)=>dias(x.data,b.data)-dias(y.data,b.data))[0];
+    if(c){usado.add(c.id);usado.add(b.id);pares.push([b,c])}});
+  const soB=B.filter(b=>!usado.has(b.id)&&!dB.has(b.id)),soL=L.filter(l=>!usado.has(l.id)&&!dL.has(l.id));
+  const sug=[];soB.forEach(b=>{const l=soL.find(l=>Math.sign(l.v)===Math.sign(b.v)&&dias(l.data,b.data)<=db.tol&&Math.abs(l.v-b.v)<=Math.abs(b.v)*.15);if(l)sug.push([b,l])});
+  return {B,L,pares,soB,soL,dupB:B.filter(x=>dB.has(x.id)),dupL:L.filter(x=>dL.has(x.id)),sug}}
+let vista='conc',filtro='todos';
+function ir(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('ativo',b.dataset.v===v));({conc:vConc,pend:vPend,imp:vImp,rel:vRel})[v]()}
+$('#nav').onclick=e=>{if(e.target.dataset.v)ir(e.target.dataset.v)};
+function numeros(r){const tot=r.B.length,ok=r.pares.length;return `<div class="numeros">
+ <div><small>Conciliados</small><strong>${ok} de ${tot}</strong> <span class="dica">${tot?Math.round(ok/tot*100):0}%</span></div>
+ <div><small>Só no extrato</small><strong style="color:var(--bad)">${r.soB.length}</strong></div>
+ <div><small>Só nos lançamentos</small><strong style="color:var(--bad)">${r.soL.length}</strong></div>
+ <div><small>Duplicados</small><strong style="color:var(--warn)">${r.dupB.length+r.dupL.length}</strong></div></div>`}
+function linhas(r){const L=[];r.pares.forEach(([b,l])=>L.push({t:'ok',b,l}));r.soB.forEach(b=>L.push({t:'falta-l',b}));r.soL.forEach(l=>L.push({t:'falta-b',l}));
+ r.dupB.forEach(b=>L.push({t:'dup-b',b}));r.dupL.forEach(l=>L.push({t:'dup-l',l}));return L.sort((x,y)=>(x.b||x.l).data<(y.b||y.l).data?-1:1)}
+const TAG={ok:'<span class="tag t-ok">Bate</span>','falta-l':'<span class="tag t-falta">Falta lançar</span>','falta-b':'<span class="tag t-falta">Não está no extrato</span>','dup-b':'<span class="tag t-dup">Duplicado no extrato</span>','dup-l':'<span class="tag t-dup">Duplicado nos lançamentos</span>'};
+function vConc(){const r=conciliar();const L=linhas(r).filter(x=>filtro==='todos'||(filtro==='ok'?x.t==='ok':filtro==='falta'?x.t.startsWith('falta'):x.t.startsWith('dup')));
+ $('#app').innerHTML=`<h1>Conciliação de dezembro/2026</h1><p class="sub">Extrato do banco × lançamentos da contabilidade. Mesmo valor e até ${db.tol} dias de diferença na data contam como "bate".</p>${numeros(r)}
+ <div class="filtros">${[['todos','Tudo'],['ok','Bate'],['falta','Falta'],['dup','Duplicado']].map(([k,n])=>`<button class="btn sec ${filtro===k?'on':''}" data-f="${k}">${n}</button>`).join('')}</div>
+ <table><tr><th>Situação</th><th>Data</th><th>Extrato do banco</th><th>Lançamento</th><th class="n">Valor</th></tr>
+ ${L.map(x=>`<tr><td>${TAG[x.t]}</td><td class="mono">${dBR((x.b||x.l).data)}</td><td>${x.b?esc(x.b.desc):'<span class="dica">—</span>'}</td><td>${x.l?esc(x.l.desc)+(x.b&&x.l.data!==x.b.data?` <span class="dica">(${dBR(x.l.data)})</span>`:''):'<span class="dica">—</span>'}</td><td class="n" style="color:${(x.b||x.l).v<0?'var(--bad)':'inherit'}">${brl((x.b||x.l).v/100)}</td></tr>`).join('')}</table>`;
+ $('#app').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;vConc()})}
+function vPend(){const r=conciliar();const sm=a=>a.reduce((s,x)=>s+x.v,0)/100;
+ const tab=(t,a,o)=>`<section><h3>${t} <span class="dica">(${a.length} · ${brl(sm(a))})</span></h3>${a.length?`<table><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th>O que fazer</th></tr>${a.map(x=>`<tr><td class="mono">${dBR(x.data)}</td><td>${esc(x.desc)}</td><td class="n">${brl(x.v/100)}</td><td class="dica">${o(x)}</td></tr>`).join('')}</table>`:'<p class="dica">Nada aqui.</p>'}</section>`;
+ const s=x=>{const p=r.sug.find(([b,l])=>b===x||l===x);return p?`<span class="tag t-sug">Possível par</span> valor parecido: ${brl((p[0]===x?p[1]:p[0]).v/100)}. Conferir se houve erro de digitação.`:''};
+ $('#app').innerHTML=`<h1>Pendências</h1><p class="sub">O que precisa de ação antes de fechar o mês.</p>
+ ${tab('Está no banco, mas não foi lançado',r.soB,x=>s(x)||(Math.abs(x.v)<1000?'Provável tarifa ou imposto bancário: lançar como despesa bancária.':'Lançar ou pedir o documento ao cliente.'))}
+ ${tab('Foi lançado, mas não aparece no banco',r.soL,x=>s(x)||'Ainda não compensado ou lançado em duplicidade: conferir.')}
+ ${tab('Duplicados',[...r.dupB,...r.dupL],x=>x.origem==='b'?'Pagamento em dobro no banco: pedir estorno.':'Lançamento repetido: excluir um.')}`}
+function vImp(){$('#app').innerHTML=`<h1>Importar</h1><p class="sub">Cole o extrato e os lançamentos no formato <span class="mono">data;descrição;valor</span> (saída de planilha em CSV com ponto e vírgula). Primeira linha é o cabeçalho.</p>
+ <div class="duas"><label>Extrato do banco<textarea id="tB">${esc(db.banco)}</textarea></label><label>Lançamentos contábeis<textarea id="tL">${esc(db.lanc)}</textarea></label></div>
+ <p><label style="flex-direction:row;align-items:center;gap:8px">Tolerância de data <input type="number" id="tol" min="0" max="10" value="${db.tol}" style="width:70px"> dias</label></p>
+ <button class="btn acc" id="aplicar">Conciliar</button> <span class="dica" id="msg"></span>`;
+ $('#aplicar').onclick=()=>{db.banco=$('#tB').value;db.lanc=$('#tL').value;db.tol=+$('#tol').value||0;const n=ler(db.banco,'b').length,m=ler(db.lanc,'l').length;
+  if(!n||!m){$('#msg').textContent='Não consegui ler as linhas. Confira o formato.';return}save();ir('conc')}}
+function vRel(){const r=conciliar(),sm=a=>a.reduce((s,x)=>s+x.v,0)/100;const sB=sm(r.B),sL=sm(r.L);
+ $('#app').innerHTML=`<h1>Relatório de conciliação</h1><p class="sub">Empresa Exemplo Ltda. · dezembro/2026 · emitido em ${new Date().toLocaleDateString('pt-BR')}</p>${numeros(r)}
+ <table><tr><th>Resumo</th><th class="n">Valor</th></tr>
+ <tr><td>Movimento líquido no extrato</td><td class="n">${brl(sB)}</td></tr><tr><td>Movimento líquido nos lançamentos</td><td class="n">${brl(sL)}</td></tr>
+ <tr><td>(−) Só no extrato</td><td class="n">${brl(sm(r.soB))}</td></tr><tr><td>(+) Só nos lançamentos</td><td class="n">${brl(sm(r.soL))}</td></tr>
+ <tr><td>(−) Duplicados no extrato · (+) duplicados nos lançamentos</td><td class="n">${brl(sm(r.dupB))} · ${brl(sm(r.dupL))}</td></tr>
+ <tr><td><b>Diferença a explicar</b></td><td class="n"><b>${brl(sB-sL)}</b></td></tr></table>
+ <p class="noprint" style="margin-top:16px"><button class="btn" onclick="print()">Imprimir / PDF</button> <button class="btn sec" id="csv">Baixar pendências (CSV)</button></p>`;
+ $('#csv').onclick=()=>{const l=[['situacao','data','descricao','valor'],...r.soB.map(x=>['so no extrato',dBR(x.data),x.desc,(x.v/100).toFixed(2).replace('.',',')]),...r.soL.map(x=>['so nos lancamentos',dBR(x.data),x.desc,(x.v/100).toFixed(2).replace('.',',')]),...[...r.dupB,...r.dupL].map(x=>['duplicado',dBR(x.data),x.desc,(x.v/100).toFixed(2).replace('.',',')])].map(c=>c.join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+l],{type:'text/csv'}));a.download='pendencias-conciliacao.csv';a.click()}}
+{let arm=0;$('#zerar').onclick=e=>{if(!arm){arm=1;e.target.textContent='Clique de novo para confirmar';setTimeout(()=>{arm=0;e.target.textContent='Restaurar dados de exemplo'},3000);return}db={banco:EX_BANCO,lanc:EX_LANC,tol:3};save();arm=0;e.target.textContent='Restaurar dados de exemplo';ir('conc')}}
+ir('conc');
+{const s=$('#splash'),r=matchMedia('(prefers-reduced-motion: reduce)').matches;let f=0;const sair=()=>{if(f++)return;s.classList.add('sai');setTimeout(()=>s.remove(),500)};s.onclick=sair;setTimeout(sair,r?300:2500)}
+</script>
+</body>
+</html>
